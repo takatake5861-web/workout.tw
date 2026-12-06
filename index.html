@@ -1,1 +1,2056 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>柔道×重訓 科學化訓練與疲勞管理系統</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card-alt: #273549;
+    --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+    --success: #22c55e; --warn: #f59e0b; --danger: #ef4444; --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 84px; font-size: 14px; line-height: 1.55; }
 
+  .sticky-top {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border); padding: 9px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .prev-box { flex: 1; font-size: 12px; min-width: 0; }
+  .prev-title { color: var(--accent); font-weight: 800; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prev-val { color: var(--text); font-weight: 700; margin-top: 2px; font-size: 12.5px; }
+
+  .rest-timer-box {
+    background: var(--card-alt); border: 1.5px solid var(--accent); border-radius: 10px;
+    padding: 5px 10px; text-align: center; min-width: 124px;
+  }
+  .rest-timer-lbl { font-size: 9px; color: var(--muted); font-weight: 700; letter-spacing: 0.04em; }
+  .rest-timer-clock { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--accent); line-height: 1.15; }
+  .rest-timer-clock.running { color: var(--success); }
+  .rest-timer-clock.done { color: var(--warn); animation: pulse 1s infinite; }
+  .rest-timer-btns { display: flex; gap: 4px; justify-content: center; margin-top: 3px; }
+  .t-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: 10px; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-weight: 700; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+
+  .container { max-width: 740px; margin: 0 auto; padding: 12px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .card-hdr { font-size: 15px; font-weight: 800; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: var(--card-alt); color: var(--text); font-weight: 700; white-space: nowrap; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fg { margin-bottom: 10px; }
+  label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  input[type="number"], input[type="text"], input[type="date"], select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 10px; border-radius: 8px; font-size: 14px;
+  }
+
+  .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .btn:active { opacity: 0.85; }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-success { background: var(--success); color: #0f172a; }
+  .btn-warn { background: var(--warn); color: #0f172a; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; width: auto; }
+  .btn-del { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger); color: #fca5a5; padding: 4px 9px; font-size: 11px; border-radius: 6px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+
+  .alert-box { padding: 11px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; }
+  .alert-good { background: rgba(34, 197, 94, 0.16); border: 1px solid var(--success); color: #86efac; }
+  .alert-warn { background: rgba(245, 158, 11, 0.18); border: 1px solid var(--warn); color: #fde047; }
+  .alert-danger { background: rgba(239, 68, 68, 0.18); border: 1px solid var(--danger); color: #fca5a5; }
+
+  .progress-wrap { background: var(--bg); border-radius: 99px; height: 8px; overflow: hidden; margin-top: 5px; }
+  .progress-bar { height: 100%; background: var(--accent); transition: width 0.3s; }
+
+  .log-item { background: var(--card-alt); border-radius: 9px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+  .log-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 3px; }
+  .log-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .rm-pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rm-pair-box { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 8px; }
+  .rm-pair-title { font-size: 12px; font-weight: 800; color: #fff; margin-bottom: 5px; }
+  .rm-pair-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .rm-pair-inputs label { font-size: 10px; margin-bottom: 2px; }
+  .rm-pair-inputs input { padding: 6px 7px; font-size: 13px; }
+
+  .hero-box {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(34, 197, 94, 0.12));
+    border: 1px solid var(--accent); border-radius: 12px; padding: 13px; margin-bottom: 12px;
+  }
+  .hero-title { font-size: 16.5px; font-weight: 900; color: #fff; margin: 3px 0 6px; }
+  .chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .chip { background: var(--bg); padding: 8px 6px; border-radius: 8px; text-align: center; }
+  .chip .v { font-size: 14px; font-weight: 800; color: var(--accent); }
+  .chip .l { font-size: 10px; color: var(--muted); }
+
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tbl th, .tbl td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: top; }
+  .tbl th { color: var(--muted); font-size: 11px; }
+  .m-ok { color: var(--success); font-weight: 900; font-size: 15px; }
+  .m-mid { color: var(--accent); font-weight: 800; font-size: 14px; }
+  .m-low { color: var(--warn); font-weight: 800; font-size: 14px; }
+
+  .advice-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px; margin-bottom: 9px;
+  }
+  .advice-card-title { font-size: 13px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+  .advice-card-body { font-size: 12.5px; color: #e2e8f0; }
+
+  .list-bullet { list-style: none; }
+  .list-bullet li { position: relative; padding-left: 15px; margin-bottom: 8px; font-size: 12.5px; color: #e2e8f0; }
+  .list-bullet li::before { content: "▸"; position: absolute; left: 0; color: var(--accent); font-weight: bold; }
+
+  .menu-item {
+    background: var(--card-alt); border-radius: 10px; padding: 11px; margin-bottom: 9px;
+    border-left: 4px solid var(--accent);
+  }
+  .menu-item-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .menu-item-name { font-weight: 800; font-size: 13.5px; color: #fff; }
+  .menu-item-meta { font-size: 12px; color: #cbd5e1; }
+  .menu-item-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .hiit-stage {
+    border-radius: 16px; padding: 18px 14px; text-align: center; margin-bottom: 14px;
+    transition: background-color 0.25s, border-color 0.25s;
+    background: var(--card-alt); border: 2px solid var(--border);
+  }
+  .hiit-stage.phase-prep { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; }
+  .hiit-stage.phase-work { background: rgba(239, 68, 68, 0.34); border-color: #ef4444; }
+  .hiit-stage.phase-rest { background: rgba(34, 197, 94, 0.24); border-color: #22c55e; }
+  .hiit-stage.phase-done { background: rgba(234, 179, 8, 0.28); border-color: #eab308; }
+
+  .hiit-phase-lbl { font-size: 16px; font-weight: 900; letter-spacing: 0.06em; }
+  .hiit-clock { font-size: 68px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; margin: 8px 0; color: #fff; }
+  .hiit-set-info { font-size: 15px; font-weight: 800; color: #e2e8f0; }
+  .hiit-next-ex { font-size: 12.5px; color: #fde047; margin-top: 6px; font-weight: 700; }
+  .hiit-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+
+  .hiit-rec-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px; margin-bottom: 9px; cursor: pointer; transition: border-color 0.2s;
+  }
+  .hiit-rec-card:hover, .hiit-rec-card.active-hiit { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+
+  .macro-box { background: var(--bg); border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .macro-big { font-size: 22px; font-weight: 900; color: var(--accent); }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(2, 6, 23, 0.84); backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
+    width: 100%; max-width: 440px; padding: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+  }
+  .modal-box.celebrate {
+    border-color: #eab308;
+    background: linear-gradient(160deg, #1e293b 0%, #292524 100%);
+  }
+  .modal-title { font-size: 17px; font-weight: 900; color: #fde047; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: #e2e8f0; margin-bottom: 14px; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--card); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(6, 1fr); height: 64px;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted); font-size: 9.5px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+    padding: 2px 1px; white-space: nowrap;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-ico { font-size: 17px; }
+</style>
+</head>
+<body>
+
+<!-- 1RM 更新恭喜彈窗 -->
+<div id="rm-record-modal" class="modal-backdrop">
+  <div class="modal-box celebrate">
+    <div class="modal-title" style="font-size:19px;">🎉 恭喜！1RM 紀錄更新！</div>
+    <div class="modal-sub" id="rm-record-detail" style="line-height:1.65;"></div>
+    <button class="btn btn-success" onclick="closeRmModal()">確定（太棒了！）</button>
+  </div>
+</div>
+
+<!-- HIIT 完走確認彈窗 -->
+<div id="hiit-complete-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-title">🏆 HIIT 訓練完走！</div>
+    <div class="modal-sub" id="hiit-modal-summary">是否將本次訓練加入「重訓紀錄」？</div>
+
+    <div id="hiit-modal-step1" class="grid-2">
+      <button class="btn btn-success" onclick="showHiitRpeStep()">是（加入紀錄）</button>
+      <button class="btn btn-ghost" onclick="closeHiitModal()">否（不紀錄）</button>
+    </div>
+
+    <div id="hiit-modal-step2" style="display:none;">
+      <div class="fg">
+        <label>本次 HIIT 疲勞度／強度（1〜10 級自評）</label>
+        <select id="hiit-modal-rpe" onchange="updateHiitModalPreview()">
+          <option value="1">1：極輕鬆（完全不喘）</option>
+          <option value="2">2：很輕鬆（暖身程度）</option>
+          <option value="3">3：輕鬆（游刃有餘完走）</option>
+          <option value="4">4：微喘（稍微流汗）</option>
+          <option value="5">5：中等（一般有氧強度）</option>
+          <option value="6">6：偏吃力（呼吸明顯加快）</option>
+          <option value="7">7：吃力（難以完整對話）</option>
+          <option value="8" selected>8：很吃力（減脂 HIIT 標準・高心率）</option>
+          <option value="9">9：非常吃力（心肺耐力高強度）</option>
+          <option value="10">10：極限力竭（無氧最大輸出）</option>
+        </select>
+      </div>
+
+      <div id="hiit-modal-load-preview" style="background:var(--bg); padding:9px 10px; border-radius:8px; margin-bottom:10px; font-size:12px; color:#86efac;"></div>
+
+      <div class="fg">
+        <label>備註（選填）</label>
+        <input type="text" id="hiit-modal-note" placeholder="例：飛輪全力衝刺、最後一組仍維持輸出等">
+      </div>
+
+      <div class="grid-2">
+        <button class="btn btn-primary" onclick="saveHiitToWorkoutLog()">儲存至重訓紀錄</button>
+        <button class="btn btn-ghost" onclick="closeHiitModal()">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 頂部固定列：上次紀錄 ＋ 組間休息計時器 -->
+<div class="sticky-top">
+  <div class="prev-box">
+    <div class="prev-title">上次紀錄: <span id="hdr-ex-name">槓鈴深蹲</span></div>
+    <div class="prev-val" id="hdr-prev-val">首次紀錄（本機自動儲存）</div>
+  </div>
+  <div class="rest-timer-box">
+    <div class="rest-timer-lbl">重訓 休息計時器</div>
+    <div class="rest-timer-clock" id="rest-clock">02:00</div>
+    <div class="rest-timer-btns">
+      <button class="t-btn" onclick="startRestTimer()">開始</button>
+      <button class="t-btn" onclick="pauseRestTimer()">暫停</button>
+      <button class="t-btn" onclick="resetRestTimer()">重設</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 分頁 1：紀錄＆疲勞 -->
+  <div id="tab-log" class="tab-panel active">
+    <div id="top-deload-banner" class="alert-box alert-good"></div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span>重訓紀錄（儲存後自動啟動休息計時）</span>
+        <span class="pill">本機儲存</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>肌群分類</label>
+          <select id="log-part-filter" onchange="filterWorkoutDropdown()">
+            <option value="ALL">全部肌群</option>
+            <option value="胸">胸</option>
+            <option value="背">背</option>
+            <option value="腿">腿</option>
+            <option value="肩">肩</option>
+            <option value="手臂">手臂</option>
+            <option value="核心">核心</option>
+            <option value="全身・專項連動">全身・專項連動</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>訓練目標</label>
+          <select id="log-goal" onchange="onWorkoutGoalChange()">
+            <option value="最大肌力提升">最大肌力提升 (85% / 休息180秒)</option>
+            <option value="肌肥大" selected>肌肥大 (75% / 休息120秒)</option>
+            <option value="爆發力・功率">爆發力・功率 (80% / 休息180秒)</option>
+            <option value="增強式訓練">增強式訓練 (休息120秒)</option>
+            <option value="肌耐力">肌耐力 (50% / 休息60秒)</option>
+            <option value="關節活動度">關節活動度 (休息45秒)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>選擇訓練動作</label>
+        <select id="log-exercise" onchange="onWorkoutExChange()"></select>
+      </div>
+
+      <div id="1rm-suggest-banner" style="background:var(--bg); padding:8px 10px; border-radius:8px; margin-bottom:10px; font-size:12px; color:#bae6fd;"></div>
+
+      <div class="grid-3">
+        <div class="fg"><label>重量 (kg)</label><input type="number" id="log-weight" step="0.5" oninput="previewEst1RM()"></div>
+        <div class="fg"><label>次數 (Reps)</label><input type="number" id="log-reps" value="8" oninput="previewEst1RM()"></div>
+        <div class="fg"><label>組數 (Sets)</label><input type="number" id="log-sets" value="1"></div>
+      </div>
+
+      <div id="est-1rm-live-preview" style="font-size:11.5px; color:#fde047; margin-bottom:8px; display:none;"></div>
+
+      <div class="grid-3">
+        <div class="fg"><label>RPE (1〜10)</label><input type="number" id="log-rpe" min="1" max="10" step="0.5" value="8"></div>
+        <div class="fg"><label>訓練時長 (分鐘)</label><input type="number" id="log-duration" value="15" placeholder="例: 15"></div>
+        <div class="fg"><label>休息秒數 (秒)</label><input type="number" id="log-rest" value="120" oninput="syncRestInputToClock()"></div>
+      </div>
+
+      <div class="fg">
+        <label>訓練筆記（動作提示・感受度）</label>
+        <input type="text" id="log-note" placeholder="例：下肢推蹬啟動、底部停頓2秒等">
+      </div>
+
+      <button class="btn btn-primary" onclick="submitWorkout()">儲存重訓紀錄 ＆ 啟動休息計時器</button>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span>柔道・寢技・格鬥訓練紀錄</span>
+        <span class="pill">疲勞合併 (sRPE)</span>
+      </div>
+
+      <div class="fg">
+        <label>選擇訓練項目</label>
+        <select id="judo-type" onchange="onJudoTypeChange()">
+          <option value="實戰對練（立技）">實戰對練（立技・每趟幾分×幾趟）</option>
+          <option value="打込・技術拆解">打込・技術拆解（總次數）</option>
+          <option value="寢技">寢技（每趟幾分×幾趟）</option>
+          <option value="格鬥纏抱（Grappling）">格鬥纏抱（每趟幾分×幾趟）</option>
+          <option value="斜坡衝刺・400公尺">斜坡衝刺・400公尺</option>
+          <option value="四股蹲・核心">四股蹲・核心</option>
+          <option value="握力測驗">握力測驗</option>
+        </select>
+      </div>
+
+      <div id="judo-round-fields" class="grid-3">
+        <div class="fg"><label>每趟分鐘數 (分)</label><input type="number" id="judo-min-per-rep" step="0.5" value="4" oninput="calcJudoLoadPreview()"></div>
+        <div class="fg"><label>總趟數 (趟)</label><input type="number" id="judo-round-reps" value="6" oninput="calcJudoLoadPreview()"></div>
+        <div class="fg"><label>總時間 (分鐘)</label><input type="number" id="judo-total-min" value="24" oninput="calcJudoLoadPreview()"></div>
+      </div>
+
+      <div id="judo-uchikomi-fields" class="grid-2" style="display:none;">
+        <div class="fg"><label>打込總次數 (次)</label><input type="number" id="judo-uchikomi-reps" value="100" oninput="calcJudoLoadPreview()"></div>
+        <div class="fg"><label>預估時長 (分 ※100次≒20分)</label><input type="number" id="judo-uchikomi-min" value="20" oninput="calcJudoLoadPreview()"></div>
+      </div>
+
+      <div class="fg">
+        <label>本次訓練強度／疲勞度（10 級制 ／ 5＝日常訓練）</label>
+        <select id="judo-rpe" onchange="calcJudoLoadPreview()">
+          <option value="1">1：極輕鬆（伸展・完全恢復）</option>
+          <option value="2">2：很輕鬆（不喘的放鬆活動）</option>
+          <option value="3">3：輕鬆（技術確認為主・無疲勞）</option>
+          <option value="4">4：微輕鬆（比平常更有餘裕）</option>
+          <option value="5" selected>5：日常訓練（一般常態強度）</option>
+          <option value="6">6：微吃力（趟數較多、開始喘氣）</option>
+          <option value="7">7：吃力（隔天可能微痠緊）</option>
+          <option value="8">8：很吃力（高強度・操練課）</option>
+          <option value="9">9：非常吃力（接近體能極限）</option>
+          <option value="10">10：極限力竭（比賽級最大疲勞）</option>
+        </select>
+      </div>
+
+      <div id="judo-load-preview" style="background:var(--bg); padding:8px 10px; border-radius:8px; margin-bottom:10px; font-size:12px; color:#86efac;">
+        預估 sRPE 負荷: <strong>120</strong> (4分 × 6趟 × 強度5)
+      </div>
+
+      <div class="grid-2">
+        <div class="fg"><label>握力 右手 (kg / 選填)</label><input type="number" id="judo-grip-r" step="0.1" placeholder="選填"></div>
+        <div class="fg"><label>握力 左手 (kg / 選填)</label><input type="number" id="judo-grip-l" step="0.1" placeholder="選填"></div>
+      </div>
+      <div class="fg"><label>備註</label><input type="text" id="judo-note" placeholder="對練量級、技術手感、疲勞狀態等"></div>
+      <button class="btn btn-success" onclick="submitJudo()">儲存柔道／訓練紀錄</button>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span>目前疲勞程度 ＆ 退階（Deload）時機</span>
+        <span class="pill">重訓＋柔道 合併</span>
+      </div>
+
+      <div id="deload-status-card" class="alert-box alert-good"></div>
+
+      <div style="background:var(--bg); padding:11px; border-radius:9px; margin-bottom:10px;">
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">建議退階／減量週（Deload）時機</div>
+        <div style="font-size:16px; font-weight:900; color:var(--accent); margin:2px 0;" id="deload-period-val">-</div>
+        <div style="font-size:12px; color:#cbd5e1;" id="deload-advice-val">-</div>
+      </div>
+
+      <div class="grid-3" style="text-align:center; margin-bottom:10px;">
+        <div style="background:var(--bg); padding:9px 6px; border-radius:8px;">
+          <div style="font-size:10px; color:var(--muted);">近 7 日總負荷</div>
+          <div style="font-size:16px; font-weight:800;" id="val-acute">0</div>
+          <div style="font-size:10px; color:#93c5fd;" id="val-acute-breakdown">重0 / 柔0</div>
+        </div>
+        <div style="background:var(--bg); padding:9px 6px; border-radius:8px;">
+          <div style="font-size:10px; color:var(--muted);">28 日週均負荷</div>
+          <div style="font-size:16px; font-weight:800;" id="val-chronic">0</div>
+        </div>
+        <div style="background:var(--bg); padding:9px 6px; border-radius:8px;">
+          <div style="font-size:10px; color:var(--muted);">ACWR 負荷比</div>
+          <div style="font-size:17px; font-weight:900; color:var(--accent);" id="val-acwr">0.00</div>
+        </div>
+      </div>
+
+      <label>7 大肌群每週組數 (MAV 建議區間：12〜20 組)</label>
+      <div id="weekly-volume-bars"></div>
+    </div>
+  </div>
+
+  <!-- 分頁 2：骨骼＆1RM -->
+  <div id="tab-diag" class="tab-panel">
+    <div class="card">
+      <div class="card-hdr">
+        <span>身體骨骼數據 ＆ 1RM・目標設定</span>
+        <button class="btn btn-primary btn-sm" onclick="onProfileInput()">儲存＆完整診斷</button>
+      </div>
+
+      <div class="grid-3">
+        <div class="fg"><label>身高 (cm)</label><input type="number" id="in-height" value="170" oninput="onProfileInput()"></div>
+        <div class="fg"><label>體重 (kg)</label><input type="number" id="in-weight" value="75" oninput="onProfileInput()"></div>
+        <div class="fg"><label>臂展 (cm)</label><input type="number" id="in-span" value="170" oninput="onProfileInput()"></div>
+        <div class="fg"><label>股下長 (cm)</label><input type="number" id="in-inseam" value="78" oninput="onProfileInput()"></div>
+        <div class="fg"><label>股骨長 (cm)</label><input type="number" id="in-femur" value="35" oninput="onProfileInput()"></div>
+        <div class="fg"><label>脛骨長 (cm)</label><input type="number" id="in-tibia" value="32" oninput="onProfileInput()"></div>
+      </div>
+
+      <label style="margin-top:4px;">各動作 目前 1RM ＆ 目標 1RM 設定 (kg)</label>
+      <div class="rm-pair-grid">
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">槓鈴深蹲</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (kg)</label><input type="number" step="0.5" id="rm-sq" value="120" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (kg)</label><input type="number" step="0.5" id="goal-sq" value="160" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">硬舉</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (kg)</label><input type="number" step="0.5" id="rm-dl" value="140" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (kg)</label><input type="number" step="0.5" id="goal-dl" value="180" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">臥推</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (kg)</label><input type="number" step="0.5" id="rm-bp" value="95" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (kg)</label><input type="number" step="0.5" id="goal-bp" value="120" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">槓鈴划船</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (kg)</label><input type="number" step="0.5" id="rm-row" value="85" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (kg)</label><input type="number" step="0.5" id="goal-row" value="105" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">動力上搏 (Power Clean)</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (kg)</label><input type="number" step="0.5" id="rm-cl" value="65" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (kg)</label><input type="number" step="0.5" id="goal-cl" value="85" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">抱肘深蹲 (Zercher SQ)</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (kg)</label><input type="number" step="0.5" id="rm-zer" value="90" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (kg)</label><input type="number" step="0.5" id="goal-zer" value="120" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">負重引體向上 (額外負重)</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (+kg)</label><input type="number" step="0.5" id="rm-chin" value="20" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (+kg)</label><input type="number" step="0.5" id="goal-chin" value="35" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+        <div class="rm-pair-box">
+          <div class="rm-pair-title">EZ 曲槓二頭彎舉</div>
+          <div class="rm-pair-inputs">
+            <div><label>目前 (kg)</label><input type="number" step="0.5" id="rm-curl" value="40" oninput="onProfileInput()"></div>
+            <div><label style="color:var(--accent);">目標 (kg)</label><input type="number" step="0.5" id="goal-curl" value="50" oninput="onProfileInput()"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span>1. 骨骼力學綜合判定</span><span class="pill">槓桿比分析</span></div>
+      <div id="diag-block-1"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span>2. 動作骨骼適性矩陣</span><span class="pill">◎ / ○ / △</span></div>
+      <div id="diag-block-2"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span>3. 各動作姿勢與訓練優化建議</span><span class="pill">力學調整處方</span></div>
+      <div id="diag-block-3"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span>4. 1RM 肌力均衡分析 ＆ 目標達成策略</span><span class="pill">肌力・柔道專項</span></div>
+      <div id="diag-block-4"></div>
+    </div>
+  </div>
+
+  <!-- 分頁 3：課表生成 -->
+  <div id="tab-menu" class="tab-panel">
+    <div class="card">
+      <div class="card-hdr"><span>訓練課表自動生成</span><span class="pill">完整動作庫</span></div>
+      <div class="grid-2">
+        <div class="fg">
+          <label>1. 選擇訓練模式</label>
+          <select id="menu-mode" onchange="renderMenuGenerator()">
+            <option value="weight">重訓・爆發力日（四大項/上搏/弓箭步等）</option>
+            <option value="sprint">衝刺・階梯衝刺日（含增強式）</option>
+            <option value="judo_pre">柔道訓練前熱身（步法＆關節活動度）</option>
+            <option value="hiit">HIIT 體能訓練日</option>
+            <option value="ALL">全部動作總覽</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>2. 子分類 / HIIT 目標篩選</label>
+          <select id="menu-sub-filter" onchange="renderMenuGenerator()">
+            <option value="ALL">顯示全部</option>
+            <option value="垂直爆發力">垂直爆發力（上搏/跳躍）</option>
+            <option value="初動出力・直立強化">初動出力・直立強化（暫停/箱式深蹲）</option>
+            <option value="單腳軸・穩定性">單腳軸・穩定性（保加利亞/單腳上搏）</option>
+            <option value="後側鏈・髖伸展">後側鏈・髖伸展（臀推/北歐/雪橇）</option>
+            <option value="髖關節深層・重心穩固">髖關節深層（哥薩克深蹲/四股蹲）</option>
+            <option value="多向步伐・變向煞車">多向弓箭步（前跨/後跨/側跨等）</option>
+            <option value="階梯衝刺">階梯衝刺（跳階全力/逐階高頻）</option>
+            <option value="衝刺・增強式">斜坡/5-10-5/跳箱下跳/側向跳</option>
+            <option value="步法・神經協調">敏捷梯/鏡像步法/跨線跳</option>
+            <option value="活動度">關節活動度（單腳前伸等動態伸展）</option>
+            <option value="fatloss">HIIT：減脂・燃燒體脂</option>
+            <option value="stamina">HIIT：心肺・比賽續航力</option>
+            <option value="anaerobic">HIIT：無氧爆發・最大輸出</option>
+          </select>
+        </div>
+      </div>
+      <div id="menu-fatigue-alert"></div>
+    </div>
+
+    <div id="generated-menu-list"></div>
+  </div>
+
+  <!-- 分頁 4：HIIT 計時器 -->
+  <div id="tab-hiit" class="tab-panel">
+    <div class="card">
+      <div class="card-hdr">
+        <span>高顯度 HIIT 間歇計時器</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-ghost btn-sm" id="btn-mute" onclick="toggleMute()">🔊 音效開</button>
+          <span class="pill" id="wakelock-badge">恆亮: 待機</span>
+        </div>
+      </div>
+
+      <div id="hiit-stage" class="hiit-stage">
+        <div class="hiit-phase-lbl" id="hiit-phase-lbl">READY（準備開始）</div>
+        <div class="hiit-clock" id="hiit-clock">00:30</div>
+        <div class="hiit-set-info" id="hiit-set-info">1 / 10 SET</div>
+        <div class="hiit-next-ex" id="hiit-next-ex">動作: 飛輪全力衝刺</div>
+
+        <div class="hiit-btn-row">
+          <button class="btn btn-success" onclick="startHiitTimer()">▶ 開始 / 繼續</button>
+          <button class="btn btn-warn" onclick="pauseHiitTimer()">⏸ 暫停</button>
+          <button class="btn btn-ghost" onclick="skipHiitPhase()">⏭ 跳過此段</button>
+          <button class="btn btn-danger" onclick="resetHiitTimer()">⏹ 重設</button>
+        </div>
+      </div>
+
+      <label>自訂秒數與組數</label>
+      <div class="grid-3">
+        <div class="fg"><label>準備 (秒)</label><input type="number" id="hiit-prep-sec" value="10" onchange="resetHiitTimer()"></div>
+        <div class="fg"><label>運動 WORK (秒)</label><input type="number" id="hiit-work-sec" value="30" onchange="resetHiitTimer()"></div>
+        <div class="fg"><label>休息 REST (秒)</label><input type="number" id="hiit-rest-sec" value="30" onchange="resetHiitTimer()"></div>
+      </div>
+      <div class="grid-2">
+        <div class="fg"><label>總組數</label><input type="number" id="hiit-total-sets" value="10" onchange="resetHiitTimer()"></div>
+        <div class="fg">
+          <label>目前套用目標課表</label>
+          <select id="hiit-purpose-select" onchange="selectHiitPurpose(this.value)">
+            <option value="fatloss">減脂燃燒（30s:30s × 10）</option>
+            <option value="stamina">心肺與比賽耐力（45s:30s × 8）</option>
+            <option value="anaerobic">無氧爆發與最大輸出（20s:40s × 8）</option>
+            <option value="tabata">田巴塔 Tabata 強度（20s:10s × 8）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span>HIIT 目標推薦課表一覽</span>
+        <span class="pill">點選卡片自動帶入</span>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        依訓練目標點選下方卡片，即可將秒數、組數與推薦動作直接帶入上方計時器。
+      </div>
+
+      <div class="hiit-rec-card active-hiit" id="card-hiit-fatloss" onclick="selectHiitPurpose('fatloss')">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="color:#fff; font-size:14px;">🔥 ① 減脂燃燒（保護關節・低衝擊優先）</strong>
+          <span class="pill" style="background:var(--accent); color:#0f172a;">30s : 30s × 10</span>
+        </div>
+        <div style="font-size:12px; color:#cbd5e1;">目標心率：最大心率 80〜85%（RPE 7.5〜8.5）</div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+          <strong>推薦動作：</strong> 飛輪全力衝刺（首選）、壺鈴盪擺、戰繩、登山者、側向滑冰跳
+        </div>
+      </div>
+
+      <div class="hiit-rec-card" id="card-hiit-stamina" onclick="selectHiitPurpose('stamina')">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="color:#fff; font-size:14px;">🫁 ② 心肺與比賽續航力（抗乳酸・4分鐘持續輸出）</strong>
+          <span class="pill" style="background:var(--success); color:#0f172a;">45s : 30s × 8</span>
+        </div>
+        <div style="font-size:12px; color:#cbd5e1;">目標心率：最大心率 85〜90%（RPE 8.5〜9）</div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+          <strong>推薦動作：</strong> 划船機、折返跑（20公尺／5-10-5 連續）、波比跳（含防摔／收膝跳）
+        </div>
+      </div>
+
+      <div class="hiit-rec-card" id="card-hiit-anaerobic" onclick="selectHiitPurpose('anaerobic')">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="color:#fff; font-size:14px;">⚡ ③ 無氧爆發與最大輸出（ATP-CP・最大力量）</strong>
+          <span class="pill" style="background:var(--warn); color:#0f172a;">20s : 40s × 8</span>
+        </div>
+        <div style="font-size:12px; color:#cbd5e1;">目標心率：最大心率 90〜95% 以上（RPE 9.5〜10）</div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+          <strong>推薦動作：</strong> 階梯全力衝刺、斜坡衝刺、雪橇推拉、跳躍弓箭步
+        </div>
+      </div>
+
+      <div class="hiit-rec-card" id="card-hiit-tabata" onclick="selectHiitPurpose('tabata')">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="color:#fff; font-size:14px;">⏱ ④ 田巴塔 Tabata 協議（短時間・最大攝氧量）</strong>
+          <span class="pill" style="background:var(--danger); color:#fff;">20s : 10s × 8</span>
+        </div>
+        <div style="font-size:12px; color:#cbd5e1;">目標強度：4 分鐘全力衝刺（模擬比賽末段高壓狀態）</div>
+        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+          <strong>推薦動作：</strong> 飛輪全力、戰繩、波比跳、跳躍弓箭步
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分頁 5：營養管理 -->
+  <div id="tab-nutrition" class="tab-panel">
+    <div class="card">
+      <div class="card-hdr">
+        <span id="nutri-date-title">當日營養與補劑建議</span>
+        <span class="pill" id="nutri-phase-badge">自動連動</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>1. 選擇營養階段</label>
+          <select id="nutri-phase" onchange="onNutriPhaseChange()">
+            <option value="normal" selected>常態期（維持體重・提升肌力）</option>
+            <option value="cut">減脂期（降低體脂・量級控制）</option>
+            <option value="bulk">增肌期（提升肌量・強化體格）</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>2. 選擇訓練階段</label>
+          <select id="nutri-train-phase" onchange="renderNutrition()">
+            <option value="strength">最大肌力・爆發期（高強度・適中量）</option>
+            <option value="hypertrophy">肌肥大・基礎期（高訓練量）</option>
+            <option value="competition">比賽調整・高峰期（柔道為主）</option>
+            <option value="deload">退階減量・恢復週</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>目前體重 (連動骨骼診斷)</label>
+          <input type="number" id="nutri-cur-weight" readonly style="opacity:0.85; background:var(--card-alt);">
+        </div>
+        <div class="fg" id="nutri-target-weight-box">
+          <label>目標體重 (kg / 可修改)</label>
+          <input type="number" id="nutri-target-weight" step="0.5" value="75" oninput="renderNutrition()">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>基準日期（當日・紀錄比對日）</label>
+          <input type="date" id="nutri-target-date" onchange="renderNutrition()">
+        </div>
+        <div class="fg" id="nutri-deadline-box" style="display:none;">
+          <label>目標達成日期（減脂／增肌期限）</label>
+          <input type="date" id="nutri-deadline-date" onchange="renderNutrition()">
+        </div>
+      </div>
+
+      <div id="nutrition-dynamic-report"></div>
+    </div>
+  </div>
+
+  <!-- 分頁 6：重訓紀錄（最右側・支援單筆刪除） -->
+  <div id="tab-history" class="tab-panel">
+    <div class="card">
+      <div class="card-hdr">
+        <span>重訓・柔道 訓練紀錄（可單筆刪除）</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="pill" id="history-count-badge">0 筆</span>
+          <button class="btn btn-danger btn-sm" style="padding:3px 8px; font-size:11px;" onclick="clearLocalLogs()">全部清除</button>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>篩選顯示類別</label>
+        <select id="history-filter" onchange="renderHistoryTab()">
+          <option value="ALL">顯示全部（重訓・HIIT・柔道）</option>
+          <option value="WORKOUT">僅顯示重訓・HIIT</option>
+          <option value="JUDO">僅顯示柔道・寢技・格鬥</option>
+        </select>
+      </div>
+
+      <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">
+        ※點擊每筆紀錄右上角的「🗑 刪除」，即可移除該筆紀錄，並自動重新計算疲勞度（ACWR）與營養建議。
+      </div>
+
+      <div id="history-full-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('log', this)"><span class="nav-ico">📝</span>紀錄&疲勞</button>
+  <button class="nav-btn" onclick="switchTab('diag', this)"><span class="nav-ico">🧬</span>骨骼&1RM</button>
+  <button class="nav-btn" onclick="switchTab('menu', this)"><span class="nav-ico">📋</span>課表生成</button>
+  <button class="nav-btn" onclick="switchTab('hiit', this)"><span class="nav-ico">⏱️</span>HIIT</button>
+  <button class="nav-btn" onclick="switchTab('nutrition', this)"><span class="nav-ico">🥩</span>營養管理</button>
+  <button class="nav-btn" onclick="switchTab('history', this)"><span class="nav-ico">📜</span>重訓紀錄</button>
+</nav>
+
+<script>
+const FULL_CATALOG = [
+  { mode: 'weight', sub: '垂直爆發力', name: '動力上搏 / 懸吊動力上搏 (Power Clean)', part: '全身・專項連動', ref: 'cl', pct: 0.825, reps: '3〜5 次', sets: 4, rest: 180, freq: '每週 2 次', note: '1RM 的 80〜85%。第二拉引展現髖膝踝三關節爆發伸展' },
+  { mode: 'weight', sub: '垂直爆發力', name: '六角槓跳躍 / 啞鈴深蹲跳', part: '腿', ref: 'sq', pct: 0.25, reps: '4〜5 次', sets: 4, rest: 150, freq: '每週 1〜2 次', note: '輕重量・最大速度垂直起跳，確實緩衝落地衝擊' },
+  { mode: 'weight', sub: '初動出力・直立強化', name: '暫停深蹲（底部停頓 2 秒）', part: '腿', ref: 'sq', pct: 0.775, reps: '3〜4 次', sets: 4, rest: 180, freq: '每週 1〜2 次', note: '1RM 的 75〜80%。底部完全靜止消除反彈借力，強化起步輸出' },
+  { mode: 'weight', sub: '初動出力・直立強化', name: '箱式深蹲 (Box Squat)', part: '腿', ref: 'sq', pct: 0.75, reps: '3〜5 次', sets: 4, rest: 150, freq: '每週 1〜2 次', note: '以髖關節主導坐姿轉換與低重心爆發起身' },
+  { mode: 'weight', sub: '初動出力・直立強化', name: '槓鈴深蹲', part: '腿', ref: 'sq', pct: 0.85, reps: '3〜5 次', sets: 5, rest: 180, freq: '每週 2 次', note: '高槓位或肩寬站距，發揮直立軀幹力學優勢爭取最大肌力' },
+  { mode: 'weight', sub: '初動出力・直立強化', name: '抱肘深蹲 (Zercher Squat)', part: '腿', ref: 'zer', pct: 0.75, reps: '5〜8 次', sets: 4, rest: 150, freq: '每週 1〜2 次', note: '前側負重強化核心剛性與抱摔／前胸貼靠支撐力' },
+  { mode: 'weight', sub: '推拉均衡・上半身', name: '窄握臥推', part: '胸', ref: 'bp', pct: 0.85, reps: '3〜5 次', sets: 5, rest: 180, freq: '每週 2 次', note: '短臂槓桿優勢動作，兼顧胸肌與三頭肌推力' },
+  { mode: 'weight', sub: '推拉均衡・上半身', name: '硬舉', part: '背', ref: 'dl', pct: 0.85, reps: '3〜5 次', sets: 4, rest: 180, freq: '每週 1〜2 次', note: '起動時運用下肢推蹬地面，避免腰椎過度前屈' },
+  { mode: 'weight', sub: '推拉均衡・上半身', name: '槓鈴划船', part: '背', ref: 'row', pct: 0.78, reps: '6〜8 次', sets: 4, rest: 120, freq: '每週 2 次', note: '維持推拉肌力均衡的核心水平拉引動作' },
+  { mode: 'weight', sub: '推拉均衡・上半身', name: '負重引體向上 (自重+負重)', part: '背', ref: 'chin', pct: 0.80, reps: '5〜8 次', sets: 4, rest: 150, freq: '每週 2 次', note: '強化抓握（尤其小指與無名指）與垂直拉引抓力' },
+  { mode: 'weight', sub: '單腳軸・穩定性', name: '保加利亞分腿蹲', part: '腿', ref: 'sq', pct: 0.30, reps: '左右各 6 次', sets: 3, rest: 120, freq: '每週 2 次', note: '提升單腳支撐時髖膝穩定性與支撐腳肌力' },
+  { mode: 'weight', sub: '單腳軸・穩定性', name: '單腳動力上搏 (Single-Leg Clean)', part: '全身・專項連動', ref: 'cl', pct: 0.50, reps: '左右各 6 次', sets: 3, rest: 120, freq: '每週 1〜2 次', note: '強化上步進攻腳單邊爆發力與投技軸心穩定' },
+  { mode: 'weight', sub: '後側鏈・髖伸展', name: '臀推 (Hip Thrust)', part: '腿', ref: 'dl', pct: 0.80, reps: '6〜8 次', sets: 3, rest: 120, freq: '每週 2 次', note: '強化臀大肌最大收縮與插腰／過肩摔推進力' },
+  { mode: 'weight', sub: '後側鏈・髖伸展', name: '北歐式腿後腱彎舉 (Nordic Curl)', part: '腿', ref: '', pct: 0, reps: '4〜6 次', sets: 3, rest: 120, freq: '每週 1〜2 次', note: '離心收縮預防腿後肌群拉傷（低次數・重品質）' },
+  { mode: 'weight', sub: '後側鏈・髖伸展', name: '雪橇推／拉 (Sled Push / Pull)', part: '全身・專項連動', ref: '', pct: 0, reps: '20公尺 × 4趟', sets: 4, rest: 90, freq: '每週 1〜2 次', note: '離心負荷低、不易造成延遲性痠痛的水平推進訓練' },
+  { mode: 'weight', sub: '髖關節深層・重心穩固', name: '哥薩克深蹲／寬距四股蹲', part: '腿', ref: '', pct: 0, reps: '左右各8次 / 15次', sets: 3, rest: 60, freq: '每週 2〜3 次', note: '兼顧內收肌群延展與低重心穩定感' },
+  { mode: 'weight', sub: '多向步伐・變向煞車', name: '前跨弓箭步（踏出後回正）', part: '腿', ref: 'sq', pct: 0.30, reps: '左右各 6 次', sets: 3, rest: 90, freq: '每週 1〜2 次', note: '前腳煞車制動並迅速回正變向' },
+  { mode: 'weight', sub: '多向步伐・變向煞車', name: '後跨弓箭步（後撤步・護膝）', part: '腿', ref: 'sq', pct: 0.35, reps: '左右各 6 次', sets: 3, rest: 90, freq: '每週 1〜2 次', note: '降低膝關節剪力，建立後退閃躲與牽引重心能力' },
+  { mode: 'weight', sub: '多向步伐・變向煞車', name: '側跨弓箭步 / 行走弓箭步 / 屈膝側跨弓箭步', part: '腿', ref: '', pct: 0, reps: '左右各 8 次', sets: 3, rest: 90, freq: '每週 1〜2 次', note: '訓練橫向移動、連續推進與斜後方髖外旋控制' },
+  { mode: 'weight', sub: '手臂・抓握', name: 'EZ 曲槓二頭彎舉', part: '手臂', ref: 'curl', pct: 0.80, reps: '6〜8 次', sets: 3, rest: 90, freq: '每週 2 次', note: '提升拉手屈曲耐力與手肘關節支撐' },
+
+  { mode: 'sprint', sub: '階梯衝刺', name: '階梯衝刺：跳階全力衝刺', part: '腿', ref: '', pct: 0, reps: '15〜25階 × 3〜4趟', sets: 4, rest: 120, freq: '每週 1 次', note: '大步幅爆發力（組間充分休息 90〜120 秒）' },
+  { mode: 'sprint', sub: '階梯衝刺', name: '階梯衝刺：逐階最高頻率衝刺', part: '腿', ref: '', pct: 0, reps: '20〜30階 × 3〜4趟', sets: 4, rest: 120, freq: '每週 1 次', note: '提升神經傳導速度與高步頻腳步轉換' },
+  { mode: 'sprint', sub: '衝刺・增強式', name: '斜坡衝刺（20〜30公尺）', part: '腿', ref: '', pct: 0, reps: '20〜30公尺 × 4趟', sets: 4, rest: 120, freq: '每週 1 次', note: '前傾姿勢強化水平推進並保護腿後肌' },
+  { mode: 'sprint', sub: '衝刺・增強式', name: '5-10-5 折返敏捷跑 (Pro Agility)', part: '全身・專項連動', ref: '', pct: 0, reps: '左右起跑各 2 趟', sets: 4, rest: 90, freq: '每週 1〜2 次', note: '減速→變向→再加速的比賽專項敏捷度' },
+  { mode: 'sprint', sub: '衝刺・增強式', name: '跳箱下跳起跳（觸地＜0.2秒）', part: '腿', ref: '', pct: 0, reps: '5 次', sets: 4, rest: 120, freq: '每週 1〜2 次', note: '利用伸展縮短循環（SSC）與腳踝剛性提升彈力' },
+  { mode: 'sprint', sub: '衝刺・增強式', name: '側向滑冰跳 (Skater Jump)', part: '腿', ref: '', pct: 0, reps: '左右各 6 次', sets: 3, rest: 90, freq: '每週 1〜2 次', note: '橫向爆發蹬伸與單腳落地急停穩定' },
+
+  { mode: 'judo_pre', sub: '步法・神經協調', name: '敏捷梯步法（高頻／側步／進出步／交叉步）', part: '全身・專項連動', ref: '', pct: 0, reps: '各 2 來回（眼看前方）', sets: 2, rest: 30, freq: '訓練前', note: '抬頭看前方，縮短腳步觸地時間' },
+  { mode: 'judo_pre', sub: '步法・神經協調', name: '鏡像步法 ＆ 跨線跳', part: '全身・專項連動', ref: '', pct: 0, reps: '20 秒 × 3 組', sets: 3, rest: 30, freq: '訓練前', note: '反應對手移動的步法與前後左右彈性跳動' },
+  { mode: 'judo_pre', sub: '活動度', name: '單腳前伸（前方＆斜向交叉觸地）', part: '腿', ref: '', pct: 0, reps: '左右各 6 次', sets: 2, rest: 30, freq: '訓練前', note: '保持骨盆水平，活化支撐腳腿後肌與臀中肌' },
+  { mode: 'judo_pre', sub: '活動度', name: '最偉大伸展 (World’s Greatest Stretch)', part: '全身・專項連動', ref: '', pct: 0, reps: '左右各 5 次', sets: 2, rest: 30, freq: '訓練前', note: '同步開啟髂腰肌、腿後肌與胸椎旋轉' },
+  { mode: 'judo_pre', sub: '活動度', name: '90/90 髖關節內外旋轉換', part: '腿', ref: '', pct: 0, reps: '左右各 10 次', sets: 2, rest: 30, freq: '訓練前', note: '提升髖內外旋角度與轉腰流暢度' },
+  { mode: 'judo_pre', sub: '活動度', name: '貓牛式／胸椎旋轉伸展', part: '背', ref: '', pct: 0, reps: '各 8 次', sets: 2, rest: 30, freq: '訓練前', note: '維持胸椎活動度以減輕下背代償' },
+  { mode: 'judo_pre', sub: '活動度', name: '深蹲停留撬動／腳踝背屈活動 (Ankle Rocker)', part: '腿', ref: '', pct: 0, reps: '30秒 / 左右各10次', sets: 2, rest: 30, freq: '訓練前', note: '增加腳踝背屈角度，穩定低重心蹲姿' },
+  { mode: 'judo_pre', sub: '活動度', name: '青蛙趴前後晃動 (Frog Stretch)', part: '腿', ref: '', pct: 0, reps: '前後 12 次', sets: 2, rest: 30, freq: '訓練前', note: '放鬆髖內收肌群與深層髖關節' },
+
+  { mode: 'hiit', sub: 'fatloss', name: '飛輪全力衝刺（減脂首選・低衝擊）', part: '全身・專項連動', ref: '', pct: 0, reps: '30秒衝刺 : 30秒休息', sets: 10, rest: 30, freq: '每週 2〜3 次', note: '最大心率 80〜85% / RPE 7.5〜8.5，關節負擔低、燃脂效率高' },
+  { mode: 'hiit', sub: 'fatloss', name: '壺鈴盪擺 / 戰繩', part: '全身・專項連動', ref: '', pct: 0, reps: '30秒衝刺 : 30秒休息', sets: 10, rest: 30, freq: '每週 2 次', note: '兼顧髖鉸鏈爆發與上肢耐力的低衝擊 HIIT' },
+  { mode: 'hiit', sub: 'fatloss', name: '登山者 / 側向滑冰跳', part: '核心', ref: '', pct: 0, reps: '30秒衝刺 : 30秒休息', sets: 10, rest: 30, freq: '每週 2 次', note: '無需器材，維持核心張力與心率於 80〜85%' },
+  { mode: 'hiit', sub: 'stamina', name: '划船機 (Rowing Ergometer)', part: '背', ref: '', pct: 0, reps: '45秒衝刺 : 30秒休息', sets: 8, rest: 30, freq: '每週 1〜2 次', note: '最大心率 85〜90% / RPE 8.5〜9，動員拉引與下肢的比賽耐力' },
+  { mode: 'hiit', sub: 'stamina', name: '折返跑（20公尺／5-10-5 連續）', part: '腿', ref: '', pct: 0, reps: '45秒衝刺 : 30秒休息', sets: 8, rest: 30, freq: '每週 1〜2 次', note: '結合變向煞車的抗乳酸與心肺續航訓練' },
+  { mode: 'hiit', sub: 'stamina', name: '波比跳（含防摔／收膝跳）', part: '全身・專項連動', ref: '', pct: 0, reps: '45秒衝刺 : 30秒休息', sets: 8, rest: 30, freq: '每週 1〜2 次', note: '模擬地板起身與全身連續爆發耐力' },
+  { mode: 'hiit', sub: 'anaerobic', name: '階梯全力衝刺 / 斜坡衝刺', part: '腿', ref: '', pct: 0, reps: '15〜20秒全力 : 40〜60秒休息', sets: 8, rest: 45, freq: '每週 1 次', note: '最大心率 90〜95% 以上 / RPE 9.5〜10 的無氧最大輸出' },
+  { mode: 'hiit', sub: 'anaerobic', name: '雪橇推 / 跳躍弓箭步', part: '腿', ref: '', pct: 0, reps: '20秒全力 : 40秒休息', sets: 8, rest: 40, freq: '每週 1 次', note: '訓練比賽後段仍能維持的下肢無氧功率' }
+];
+
+const LOCAL_STORE_KEY = 'judo_workout_github_tw_v1';
+let appData = {
+  profile: {
+    height: 170, weight: 75, span: 170, inseam: 78, femur: 35, tibia: 32,
+    sq: 120, dl: 140, bp: 95, row: 85, cl: 65, zer: 90, chin: 20, curl: 40,
+    goalSq: 160, goalDl: 180, goalBp: 120, goalRow: 105, goalCl: 85, goalZer: 120, goalChin: 35, goalCurl: 50
+  },
+  logs: [],
+  judoLogs: []
+};
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function addDaysStr(baseDateStr, days) {
+  const d = new Date(baseDateStr || todayStr());
+  if (isNaN(d.getTime())) return todayStr();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function saveLocalCache() {
+  try { localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(appData)); } catch (e) {}
+}
+
+function loadLocalCache() {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      appData = { ...appData, ...parsed, profile: { ...appData.profile, ...(parsed.profile || {}) } };
+    }
+  } catch (e) {}
+}
+
+window.onload = function() {
+  loadLocalCache();
+  const t = todayStr();
+  document.getElementById('nutri-target-date').value = t;
+  document.getElementById('nutri-deadline-date').value = addDaysStr(t, 84);
+  applyProfileToInputs();
+  filterWorkoutDropdown();
+  renderAllViews();
+};
+
+function applyProfileToInputs() {
+  const p = appData.profile;
+  document.getElementById('in-height').value = p.height;
+  document.getElementById('in-weight').value = p.weight;
+  document.getElementById('in-span').value = p.span;
+  document.getElementById('in-inseam').value = p.inseam;
+  document.getElementById('in-femur').value = p.femur;
+  document.getElementById('in-tibia').value = p.tibia;
+
+  document.getElementById('rm-sq').value = p.sq;
+  document.getElementById('goal-sq').value = p.goalSq;
+  document.getElementById('rm-dl').value = p.dl;
+  document.getElementById('goal-dl').value = p.goalDl;
+  document.getElementById('rm-bp').value = p.bp;
+  document.getElementById('goal-bp').value = p.goalBp;
+  document.getElementById('rm-row').value = p.row;
+  document.getElementById('goal-row').value = p.goalRow;
+  document.getElementById('rm-cl').value = p.cl;
+  document.getElementById('goal-cl').value = p.goalCl;
+  document.getElementById('rm-zer').value = p.zer;
+  document.getElementById('goal-zer').value = p.goalZer;
+  document.getElementById('rm-chin').value = p.chin;
+  document.getElementById('goal-chin').value = p.goalChin;
+  document.getElementById('rm-curl').value = p.curl;
+  document.getElementById('goal-curl').value = p.goalCurl;
+}
+
+function renderAllViews() {
+  onWorkoutExChange();
+  renderFatigueMonitor();
+  renderHistoryTab();
+  runDetailedSkeletalDiagnosis();
+  renderMenuGenerator();
+  renderNutrition();
+  resetHiitTimer();
+}
+
+let restSec = 120;
+let restInterval = null;
+
+function updateRestClock() {
+  const m = String(Math.floor(restSec / 60)).padStart(2, '0');
+  const s = String(restSec % 60).padStart(2, '0');
+  document.getElementById('rest-clock').textContent = `${m}:${s}`;
+}
+
+function syncRestInputToClock() {
+  pauseRestTimer();
+  restSec = Number(document.getElementById('log-rest').value) || 120;
+  updateRestClock();
+}
+
+function startRestTimer(overrideSec) {
+  if (overrideSec !== undefined) restSec = overrideSec;
+  clearInterval(restInterval);
+  const el = document.getElementById('rest-clock');
+  el.className = 'rest-timer-clock running';
+  restInterval = setInterval(() => {
+    if (restSec > 0) {
+      restSec--;
+      updateRestClock();
+    } else {
+      clearInterval(restInterval);
+      el.className = 'rest-timer-clock done';
+      playBeep(880, 350, 'triangle', 0.45);
+      if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    }
+  }, 1000);
+}
+
+function pauseRestTimer() {
+  clearInterval(restInterval);
+  document.getElementById('rest-clock').className = 'rest-timer-clock';
+}
+
+function resetRestTimer() {
+  pauseRestTimer();
+  restSec = Number(document.getElementById('log-rest').value) || 120;
+  updateRestClock();
+}
+
+function filterWorkoutDropdown() {
+  const part = document.getElementById('log-part-filter').value;
+  const list = part === 'ALL' ? FULL_CATALOG : FULL_CATALOG.filter(c => c.part === part);
+  const sel = document.getElementById('log-exercise');
+  sel.innerHTML = list.map(c => `<option value="${c.name}">[${c.part}] ${c.name}</option>`).join('');
+  onWorkoutExChange();
+}
+
+function onWorkoutExChange() {
+  const exName = document.getElementById('log-exercise').value;
+  const item = FULL_CATALOG.find(c => c.name === exName);
+  if (!item) return;
+
+  document.getElementById('hdr-ex-name').textContent = item.name;
+  const prev = appData.logs.filter(l => l.exName === item.name);
+  if (prev.length > 0) {
+    const last = prev[prev.length - 1];
+    document.getElementById('hdr-prev-val').textContent = `${last.weight}kg × ${last.reps}次 × ${last.sets}組`;
+  } else {
+    const base = item.ref ? (appData.profile[item.ref] || 0) : 0;
+    document.getElementById('hdr-prev-val').textContent = base > 0 ? `首次（基準 1RM: ${base}kg）` : `首次（${item.reps}）`;
+  }
+  onWorkoutGoalChange();
+  previewEst1RM();
+}
+
+function onWorkoutGoalChange() {
+  const exName = document.getElementById('log-exercise').value;
+  const item = FULL_CATALOG.find(c => c.name === exName);
+  const goal = document.getElementById('log-goal').value;
+  if (!item) return;
+
+  const pctMap = { '最大肌力提升': 0.85, '肌肥大': 0.75, '爆發力・功率': 0.80, '肌耐力': 0.50, '增強式訓練': 0, '關節活動度': 0 };
+  const restMap = { '最大肌力提升': 180, '肌肥大': 120, '爆發力・功率': 180, '增強式訓練': 120, '肌耐力': 60, '關節活動度': 45 };
+  const pct = pctMap[goal] !== undefined ? pctMap[goal] : item.pct;
+  const rest = restMap[goal] || item.rest || 120;
+
+  document.getElementById('log-rest').value = rest;
+  resetRestTimer();
+
+  const base = item.ref ? (appData.profile[item.ref] || 0) : 0;
+  const w = (base > 0 && pct > 0) ? Math.round((base * pct) / 2.5) * 2.5 : 0;
+  document.getElementById('1rm-suggest-banner').innerHTML = w > 0
+    ? `建議重量: <strong>${w} kg</strong> × ${item.reps} ／ 休息 ${rest}秒<br><span style="font-size:11px; color:var(--muted);">${item.note}</span>`
+    : `參考: <strong>徒手 / 輕負荷</strong> × ${item.reps} ／ 休息 ${rest}秒<br><span style="font-size:11px; color:var(--muted);">${item.note}</span>`;
+  document.getElementById('log-weight').placeholder = w || 0;
+}
+
+function calcEstimated1RM(weight, reps) {
+  const w = Number(weight) || 0;
+  const r = Number(reps) || 0;
+  if (w <= 0 || r <= 0) return 0;
+  if (r === 1) return w;
+  if (r > 12) return 0;
+  const raw = w * (1 + r / 30);
+  return Math.round(raw * 2) / 2;
+}
+
+function getRefKeyForExercise(exName) {
+  const item = FULL_CATALOG.find(c => c.name === exName);
+  if (item && item.ref) return item.ref;
+  if (exName.includes('深蹲') && !exName.includes('抱肘') && !exName.includes('保加利亞') && !exName.includes('跳')) return 'sq';
+  if (exName.includes('硬舉')) return 'dl';
+  if (exName.includes('臥推')) return 'bp';
+  if (exName.includes('划船')) return 'row';
+  if (exName.includes('動力上搏') && !exName.includes('單腳')) return 'cl';
+  if (exName.includes('抱肘')) return 'zer';
+  if (exName.includes('引體向上')) return 'chin';
+  if (exName.includes('彎舉')) return 'curl';
+  return '';
+}
+
+function previewEst1RM() {
+  const exName = document.getElementById('log-exercise').value;
+  const refKey = getRefKeyForExercise(exName);
+  const weight = Number(document.getElementById('log-weight').value) || 0;
+  const reps = Number(document.getElementById('log-reps').value) || 0;
+  const box = document.getElementById('est-1rm-live-preview');
+
+  if (!refKey || weight <= 0 || reps <= 0 || reps > 12) {
+    box.style.display = 'none';
+    return;
+  }
+  const est = calcEstimated1RM(weight, reps);
+  const cur = Number(appData.profile[refKey]) || 0;
+  box.style.display = 'block';
+  if (est > cur) {
+    box.innerHTML = `🔥 換算 1RM: <strong>${est} kg</strong>（將超越目前最佳 ${cur}kg <strong>+${(est - cur).toFixed(1)}kg！</strong>）`;
+  } else {
+    box.innerHTML = `換算 1RM: <strong>${est} kg</strong>（目前登錄 1RM: ${cur}kg）`;
+  }
+}
+
+function closeRmModal() {
+  document.getElementById('rm-record-modal').classList.remove('open');
+}
+
+function submitWorkout() {
+  const exName = document.getElementById('log-exercise').value;
+  const item = FULL_CATALOG.find(c => c.name === exName);
+  const rest = Number(document.getElementById('log-rest').value) || 120;
+  const duration = Number(document.getElementById('log-duration').value) || 15;
+  const rpe = Number(document.getElementById('log-rpe').value) || 8;
+  const weight = Number(document.getElementById('log-weight').value || document.getElementById('log-weight').placeholder || 0);
+  const reps = Number(document.getElementById('log-reps').value) || 0;
+  const sets = Number(document.getElementById('log-sets').value) || 1;
+
+  const entry = {
+    date: todayStr(),
+    exName: item.name,
+    part: item.part,
+    goal: document.getElementById('log-goal').value,
+    weight, reps, sets, rpe, rest, duration,
+    srpe: Math.round(duration * rpe),
+    note: document.getElementById('log-note').value
+  };
+
+  playBeep(1, 1, 'sine', 0.001);
+  startRestTimer(rest);
+
+  let updated1RM = false;
+  let old1RM = 0;
+  let new1RM = 0;
+  let goalVal = 0;
+  const refKey = getRefKeyForExercise(item.name);
+  const goalKeyMap = {
+    sq: 'goalSq', dl: 'goalDl', bp: 'goalBp', row: 'goalRow',
+    cl: 'goalCl', zer: 'goalZer', chin: 'goalChin', curl: 'goalCurl'
+  };
+
+  if (refKey && weight > 0 && reps > 0 && reps <= 12) {
+    const est = calcEstimated1RM(weight, reps);
+    old1RM = Number(appData.profile[refKey]) || 0;
+    if (est > old1RM) {
+      updated1RM = true;
+      new1RM = est;
+      appData.profile[refKey] = new1RM;
+      goalVal = Number(appData.profile[goalKeyMap[refKey]]) || 0;
+    }
+  }
+
+  appData.logs.push(entry);
+  saveLocalCache();
+  applyProfileToInputs();
+  renderAllViews();
+
+  if (updated1RM) {
+    playHiitCue('done');
+    const goalReachedMsg = (goalVal > 0 && new1RM >= goalVal)
+      ? `<br><span style="color:#86efac; font-weight:800;">🎯 同時達成設定的目標 1RM（${goalVal}kg）！</span>`
+      : (goalVal > 0 ? `<br><span style="color:#93c5fd;">距離目標 1RM（${goalVal}kg）還差 ${(goalVal - new1RM).toFixed(1)}kg！</span>` : '');
+    document.getElementById('rm-record-detail').innerHTML =
+      `動作：<strong>${item.name}</strong><br>紀錄：${weight}kg × ${reps} 次<br>1RM 更新：<strong>${old1RM}kg → ${new1RM}kg</strong>（+${(new1RM - old1RM).toFixed(1)}kg）${goalReachedMsg}`;
+    document.getElementById('rm-record-modal').classList.add('open');
+  }
+}
+
+function onJudoTypeChange() {
+  const type = document.getElementById('judo-type').value;
+  const roundBox = document.getElementById('judo-round-fields');
+  const uchiBox = document.getElementById('judo-uchikomi-fields');
+
+  if (type === '打込・技術拆解') {
+    roundBox.style.display = 'none';
+    uchiBox.style.display = 'grid';
+  } else if (type === '握力測驗') {
+    roundBox.style.display = 'none';
+    uchiBox.style.display = 'none';
+  } else {
+    roundBox.style.display = 'grid';
+    uchiBox.style.display = 'none';
+    if (type === '寢技' || type === '格鬥纏抱（Grappling）') {
+      document.getElementById('judo-min-per-rep').value = 5;
+      document.getElementById('judo-round-reps').value = 5;
+      document.getElementById('judo-total-min').value = 25;
+    } else if (type === '實戰對練（立技）') {
+      document.getElementById('judo-min-per-rep').value = 4;
+      document.getElementById('judo-round-reps').value = 6;
+      document.getElementById('judo-total-min').value = 24;
+    }
+  }
+  calcJudoLoadPreview();
+}
+
+function calcJudoLoadPreview() {
+  const type = document.getElementById('judo-type').value;
+  const rpe = Number(document.getElementById('judo-rpe').value) || 5;
+  let totalMin = 0, detailText = '';
+
+  if (type === '打込・技術拆解') {
+    const reps = Number(document.getElementById('judo-uchikomi-reps').value) || 0;
+    if (document.activeElement && document.activeElement.id === 'judo-uchikomi-reps') {
+      document.getElementById('judo-uchikomi-min').value = Math.round(reps * 0.2);
+    }
+    totalMin = Number(document.getElementById('judo-uchikomi-min').value) || 0;
+    detailText = `打込 ${reps} 次（約 ${totalMin} 分） × 強度 ${rpe}`;
+  } else if (type === '握力測驗') {
+    totalMin = 0;
+    detailText = '僅紀錄握力數值（疲勞負荷 0）';
+  } else {
+    const minPerRep = Number(document.getElementById('judo-min-per-rep').value) || 0;
+    const reps = Number(document.getElementById('judo-round-reps').value) || 0;
+    if (document.activeElement && (document.activeElement.id === 'judo-min-per-rep' || document.activeElement.id === 'judo-round-reps')) {
+      document.getElementById('judo-total-min').value = Math.round(minPerRep * reps);
+    }
+    totalMin = Number(document.getElementById('judo-total-min').value) || 0;
+    detailText = `${minPerRep} 分 × ${reps} 趟（共 ${totalMin} 分） × 強度 ${rpe}`;
+  }
+
+  const srpe = Math.round(totalMin * rpe);
+  document.getElementById('judo-load-preview').innerHTML = `預估 sRPE 負荷: <strong>${srpe}</strong> (${detailText})`;
+}
+
+function submitJudo() {
+  const type = document.getElementById('judo-type').value;
+  const rpe = Number(document.getElementById('judo-rpe').value) || 5;
+  let duration = 0, totalReps = '', minPerRep = '';
+
+  if (type === '打込・技術拆解') {
+    totalReps = Number(document.getElementById('judo-uchikomi-reps').value) || 0;
+    duration = Number(document.getElementById('judo-uchikomi-min').value) || 0;
+  } else if (type !== '握力測驗') {
+    minPerRep = Number(document.getElementById('judo-min-per-rep').value) || 0;
+    totalReps = Number(document.getElementById('judo-round-reps').value) || 0;
+    duration = Number(document.getElementById('judo-total-min').value) || 0;
+  }
+
+  const entry = {
+    date: todayStr(),
+    type, duration, rpe,
+    srpe: Math.round(duration * rpe),
+    totalReps, minPerRep,
+    gripR: document.getElementById('judo-grip-r').value,
+    gripL: document.getElementById('judo-grip-l').value,
+    note: document.getElementById('judo-note').value
+  };
+
+  appData.judoLogs.push(entry);
+  saveLocalCache();
+  renderAllViews();
+}
+
+function renderFatigueMonitor() {
+  const now = new Date();
+  const diffDays = (dStr) => {
+    const dt = new Date(dStr);
+    if (isNaN(dt.getTime())) return 0;
+    return Math.floor((now - dt) / 86400000);
+  };
+
+  const w7 = appData.logs.filter(l => diffDays(l.date) <= 7).reduce((s, l) => s + (Number(l.srpe) || (Number(l.duration)||10)*(Number(l.rpe)||7)), 0);
+  const j7 = appData.judoLogs.filter(j => diffDays(j.date) <= 7).reduce((s, j) => s + (Number(j.srpe) || (Number(j.duration)||0)*(Number(j.rpe)||5)), 0);
+  const acute = Math.round(w7 + j7);
+
+  const w28 = appData.logs.filter(l => diffDays(l.date) <= 28).reduce((s, l) => s + (Number(l.srpe) || (Number(l.duration)||10)*(Number(l.rpe)||7)), 0);
+  const j28 = appData.judoLogs.filter(j => diffDays(j.date) <= 28).reduce((s, j) => s + (Number(j.srpe) || (Number(j.duration)||0)*(Number(j.rpe)||5)), 0);
+  const chronic = Math.round((w28 + j28) / 4);
+
+  const acwrVal = chronic > 0 ? (acute / chronic) : (acute > 0 ? 1.00 : 0);
+  const acwrDisp = chronic > 0 ? acwrVal.toFixed(2) : (acute > 0 ? '初期累積' : '0.00');
+
+  document.getElementById('val-acute').textContent = acute;
+  document.getElementById('val-acute-breakdown').textContent = `重${Math.round(w7)} / 柔${Math.round(j7)}`;
+  document.getElementById('val-chronic').textContent = chronic;
+  document.getElementById('val-acwr').textContent = acwrDisp;
+
+  let statusText = '✅ 可維持正常強化週期（疲勞控制良好）';
+  let periodText = '建議退階週時機：每 4 週訓練週期結束後';
+  let adviceText = '重訓與柔道總負荷落在建議區間（ACWR 0.8〜1.3），可依計畫循序漸進增加負荷。';
+  let boxCls = 'alert-box alert-good';
+
+  if (chronic > 0 && acwrVal >= 1.5) {
+    statusText = `⚠️ 強烈建議安排退階減量週（ACWR ${acwrVal.toFixed(2)} ≥ 1.50）`;
+    periodText = '建議本週至未來 7 天進入退階減量週（Deload）';
+    adviceText = '近 7 日急性負荷已達過去 4 週均值的 1.5 倍以上。建議維持 80〜85% 強度、減少 40〜50% 訓練組數，柔道則以打込與技術拆解為主。';
+    boxCls = 'alert-box alert-danger';
+  } else if (chronic > 0 && acwrVal >= 1.3) {
+    statusText = `⚡ 高負荷警戒區（ACWR ${acwrVal.toFixed(2)}：1.30〜1.49）`;
+    periodText = '若連續 3〜5 天維持高強度將接近退階閾值';
+    adviceText = '近期訓練負荷偏高，請確保充足睡眠、蛋白質與肌酸補充，並適度控制 RPE 8 以上的力竭組數。';
+    boxCls = 'alert-box alert-warn';
+  }
+
+  const topBanner = document.getElementById('top-deload-banner');
+  topBanner.className = boxCls;
+  topBanner.innerHTML = `<strong>${statusText}</strong><br><span style="font-size:11px;">近 7 日合併負荷: ${acute}（重訓 ${Math.round(w7)} ＋ 柔道 ${Math.round(j7)}）</span>`;
+
+  const dCard = document.getElementById('deload-status-card');
+  dCard.className = boxCls;
+  dCard.textContent = statusText;
+  document.getElementById('deload-period-val').textContent = periodText;
+  document.getElementById('deload-advice-val').textContent = adviceText;
+
+  const parts = ['胸', '背', '腿', '肩', '手臂', '核心', '全身・專項連動'];
+  const weekLogs = appData.logs.filter(l => diffDays(l.date) <= 7);
+  document.getElementById('weekly-volume-bars').innerHTML = parts.map(pt => {
+    const sets = weekLogs.filter(l => l.part === pt).reduce((s, l) => s + (Number(l.sets) || 0), 0);
+    const pct = Math.min(100, (sets / 20) * 100);
+    const st = sets === 0 ? '未訓練' : sets < 12 ? '低於 MEV' : sets <= 20 ? 'MAV 適中' : '注意 MRV';
+    return `<div style="margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; font-size:12px;">
+        <strong>${pt}</strong><span>${sets} / 20 組 (${st})</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%;"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistoryTab() {
+  const filter = document.getElementById('history-filter').value;
+  let items = [];
+
+  if (filter === 'ALL' || filter === 'WORKOUT') {
+    appData.logs.forEach((l, idx) => {
+      items.push({ ...l, isJudo: false, localIdx: idx });
+    });
+  }
+  if (filter === 'ALL' || filter === 'JUDO') {
+    appData.judoLogs.forEach((j, idx) => {
+      items.push({ ...j, isJudo: true, localIdx: idx });
+    });
+  }
+
+  items.reverse();
+  document.getElementById('history-count-badge').textContent = `${items.length} 筆`;
+
+  const container = document.getElementById('history-full-list');
+  if (items.length === 0) {
+    container.innerHTML = '<div class="log-sub">目前沒有符合的紀錄，請先於「紀錄＆疲勞」或「HIIT」分頁新增訓練紀錄。</div>';
+    return;
+  }
+
+  container.innerHTML = items.map(item => {
+    const delBtn = `<button class="btn-del" onclick="deleteSingleHistory(${item.isJudo}, ${item.localIdx})">🗑 刪除</button>`;
+
+    if (!item.isJudo) {
+      const loadStr = item.weight > 0
+        ? `${item.weight}kg × ${item.reps} 次 × ${item.sets} 組`
+        : `${item.sets} 組 (${item.duration || 0} 分鐘)`;
+      return `<div class="log-item">
+        <div class="log-item-top">
+          <strong>[${item.part}] ${item.exName}</strong>
+          ${delBtn}
+        </div>
+        <div>${loadStr}</div>
+        <div class="log-sub">${item.date} | RPE ${item.rpe} | 疲勞負荷 ${item.srpe} ${item.note ? '| ' + item.note : ''}</div>
+      </div>`;
+    } else {
+      const repInfo = item.minPerRep > 0 ? `${item.minPerRep}分×${item.totalReps}趟 (${item.duration}分)`
+        : item.totalReps > 0 ? `${item.totalReps}次 (${item.duration}分)`
+        : `${item.duration} 分鐘`;
+      return `<div class="log-item" style="border-left:3px solid var(--success);">
+        <div class="log-item-top">
+          <strong>${item.type}</strong>
+          ${delBtn}
+        </div>
+        <div>${repInfo} (強度 ${item.rpe}/10)</div>
+        <div class="log-sub">${item.date} | 疲勞負荷 ${item.srpe} ${item.note ? '| ' + item.note : ''}</div>
+      </div>`;
+    }
+  }).join('');
+}
+
+function deleteSingleHistory(isJudo, localIdx) {
+  if (!confirm('確定要刪除這筆訓練紀錄嗎？\n（※刪除後將自動重新計算疲勞度與營養建議）')) return;
+
+  if (isJudo) {
+    if (localIdx >= 0 && localIdx < appData.judoLogs.length) appData.judoLogs.splice(localIdx, 1);
+  } else {
+    if (localIdx >= 0 && localIdx < appData.logs.length) appData.logs.splice(localIdx, 1);
+  }
+  saveLocalCache();
+  renderAllViews();
+}
+
+function clearLocalLogs() {
+  if (!confirm('確定要清除所有已儲存的重訓與柔道紀錄嗎？')) return;
+  appData.logs = [];
+  appData.judoLogs = [];
+  saveLocalCache();
+  renderAllViews();
+}
+
+function onProfileInput() {
+  appData.profile = {
+    height: parseFloat(document.getElementById('in-height').value) || 170,
+    weight: parseFloat(document.getElementById('in-weight').value) || 75,
+    span: parseFloat(document.getElementById('in-span').value) || 170,
+    inseam: parseFloat(document.getElementById('in-inseam').value) || 78,
+    femur: parseFloat(document.getElementById('in-femur').value) || 35,
+    tibia: parseFloat(document.getElementById('in-tibia').value) || 32,
+
+    sq: parseFloat(document.getElementById('rm-sq').value) || 0,
+    goalSq: parseFloat(document.getElementById('goal-sq').value) || 0,
+    dl: parseFloat(document.getElementById('rm-dl').value) || 0,
+    goalDl: parseFloat(document.getElementById('goal-dl').value) || 0,
+    bp: parseFloat(document.getElementById('rm-bp').value) || 0,
+    goalBp: parseFloat(document.getElementById('goal-bp').value) || 0,
+    row: parseFloat(document.getElementById('rm-row').value) || 0,
+    goalRow: parseFloat(document.getElementById('goal-row').value) || 0,
+    cl: parseFloat(document.getElementById('rm-cl').value) || 0,
+    goalCl: parseFloat(document.getElementById('goal-cl').value) || 0,
+    zer: parseFloat(document.getElementById('rm-zer').value) || 0,
+    goalZer: parseFloat(document.getElementById('goal-zer').value) || 0,
+    chin: parseFloat(document.getElementById('rm-chin').value) || 0,
+    goalChin: parseFloat(document.getElementById('goal-chin').value) || 0,
+    curl: parseFloat(document.getElementById('rm-curl').value) || 0,
+    goalCurl: parseFloat(document.getElementById('goal-curl').value) || 0
+  };
+  saveLocalCache();
+  runDetailedSkeletalDiagnosis();
+  renderMenuGenerator();
+  renderNutrition();
+}
+
+function runDetailedSkeletalDiagnosis() {
+  const {
+    height, weight, span, inseam, femur, tibia,
+    sq, dl, bp, row, cl, zer, chin, curl,
+    goalSq, goalDl, goalBp, goalRow, goalCl, goalZer, goalChin, goalCurl
+  } = appData.profile;
+  if (height <= 0 || weight <= 0) return;
+
+  const apeDiff = span - height;
+  const apeRatio = span / height;
+  let armType = '標準均衡型', armTag = 'mid';
+  if (apeDiff <= -2 || apeRatio < 0.99) { armType = '短臂型 (Short Arm)'; armTag = 'short'; }
+  else if (apeDiff >= 2 || apeRatio > 1.01) { armType = '長臂型 (Long Arm)'; armTag = 'long'; }
+
+  const ftRatio = tibia > 0 ? (femur / tibia) : 1.10;
+  const inseamRatio = inseam / height;
+  let legType = '直立深蹲適性型', legTag = 'upright';
+  if (ftRatio >= 1.13 || inseamRatio >= 0.48) { legType = '長股骨型 (Long Femur)'; legTag = 'long_femur'; }
+
+  const comboTitle = `${armType} × ${legType}`;
+
+  document.getElementById('diag-block-1').innerHTML = `
+    <div class="hero-box">
+      <div style="font-size:11px; color:var(--accent); font-weight:800;">BIOMECHANICAL SOMATOTYPE</div>
+      <div class="hero-title">${comboTitle}</div>
+      <div style="font-size:12.5px; color:#e2e8f0; margin-top:6px;">
+        <strong>【骨骼結構綜合評估】</strong><br>
+        身高 ${height}cm、臂展 ${span}cm（臂展差 <strong>${apeDiff >= 0 ? '+' : ''}${apeDiff.toFixed(1)}cm</strong>）、股骨／脛骨比 <strong>${ftRatio.toFixed(2)}</strong>、股下比 <strong>${(inseamRatio*100).toFixed(1)}%</strong>。系統依四肢槓桿比自動評估各動作適性、站距握距與補強方向。
+      </div>
+      <div class="chip-grid">
+        <div class="chip"><div class="v">${apeDiff >= 0 ? '+' : ''}${apeDiff.toFixed(1)} cm</div><div class="l">臂展差 (比 ${apeRatio.toFixed(2)})</div></div>
+        <div class="chip"><div class="v">${ftRatio.toFixed(2)}</div><div class="l">股骨/脛骨比</div></div>
+        <div class="chip"><div class="v">${(inseamRatio * 100).toFixed(1)}%</div><div class="l">股下/身高比</div></div>
+      </div>
+    </div>`;
+
+  document.getElementById('diag-block-2').innerHTML = `
+    <table class="tbl">
+      <thead><tr><th style="width:24%;">動作</th><th style="width:12%;">適性</th><th>關節力矩臂與活動度力學分析</th></tr></thead>
+      <tbody>
+        <tr><td><strong>臥推</strong></td><td class="${armTag==='short'?'m-ok':armTag==='mid'?'m-mid':'m-low'}">${armTag==='short'?'◎':armTag==='mid'?'○':'△'}</td><td>${armTag==='short'?'手臂較短使推舉行程與手肘力矩較小，利於大重量推舉。':armTag==='long'?'手臂較長推舉行程較長，需注重胸椎拱背與肩胛下壓穩定。':'四肢比例均衡，胸肌與三頭肌可平均發力。'}</td></tr>
+        <tr><td><strong>槓鈴深蹲</strong></td><td class="${legTag==='upright'?'m-ok':'m-low'}">${legTag==='upright'?'◎':'△'}</td><td>${legTag==='upright'?'股骨比例精實，底部膝蓋不易過度前推，軀幹可維持較直立角度承重。':'股骨比例較高，蹲到底時髖部較易後坐，可調整低槓位或略寬站距。'}</td></tr>
+        <tr><td><strong>硬舉</strong></td><td class="${armTag==='long'?'m-ok':armTag==='short'?'m-low':'m-mid'}">${armTag==='long'?'◎':armTag==='short'?'△':'○'}</td><td>${armTag==='short'?'臂展較短時起槓躯幹前傾角度較深，起動階段的「下肢推蹬地面」最為關鍵。':armTag==='long'?'長臂展可降低起槓高度，具有先天槓桿優勢。':'起槓位置適中，維持核心剛性即可穩定拉起。'}</td></tr>
+        <tr><td><strong>動力上搏</strong></td><td class="m-ok">◎</td><td>利於垂直加速拉引與接槓時的核心支撐穩定。</td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('diag-block-3').innerHTML = `
+    <div class="advice-card">
+      <div class="advice-card-title">1. 臥推（目前 ${bp}kg → 目標 ${goalBp}kg）｜動作優化建議</div>
+      <div class="advice-card-body">
+        ・<strong>握距與軌跡：</strong> ${armTag==='short'?'短臂結構建議採窄握至中握（約肩寬加 1〜1.5 拳），兼顧推力與肩關節安全。':'可採中寬握配合穩定胸椎拱背，縮短槓鈴位移距離並結合腿部驅動。'}<br>
+        ・<strong>訓練處方：</strong> 以 1RM 的 85〜90%（約 ${Math.round(bp*0.875/2.5)*2.5}kg）進行 3〜4 次 × 5 組為主，並搭配<strong>「窄握臥推」</strong>與<strong>「底部停頓 1 秒臥推」</strong>突破卡關點。
+      </div>
+    </div>
+
+    <div class="advice-card">
+      <div class="advice-card-title">2. 槓鈴深蹲（目前 ${sq}kg → 目標 ${goalSq}kg）｜站距與重心調整</div>
+      <div class="advice-card-body">
+        ・<strong>姿勢重點：</strong> ${legTag==='upright'?'可採高槓位與肩寬站距，保持胸口抬起、軀幹直立下蹲。':'可採微寬站距、腳尖微外八（約 30 度）或低槓位，避免軀幹過度前傾。'}<br>
+        ・<strong>訓練處方：</strong> 主組數（${Math.round(sq*0.85/2.5)*2.5}kg × 3〜5 次）外，可輪替<strong>「暫停深蹲（底部停 2 秒・${Math.round(sq*0.775/2.5)*2.5}kg）」</strong>與<strong>「抱肘深蹲（目前 ${zer}kg → 目標 ${goalZer}kg）」</strong>。
+      </div>
+    </div>
+
+    <div class="advice-card">
+      <div class="advice-card-title">3. 硬舉（目前 ${dl}kg → 目標 ${goalDl}kg）｜起動推蹬與後側鏈強化</div>
+      <div class="advice-card-body">
+        ・<strong>動作提示：</strong> 握槓後先收緊闊背肌讓槓貼近脛骨，起動瞬間先<strong>「用雙腳向下踩蹬地板」</strong>將槓拉離地面，再完成鎖定。<br>
+        ・<strong>訓練處方：</strong> 可加入<strong>「墊高硬舉（Deficit Deadlift）」</strong>強化離地初段力量，並以<strong>「臀推（約 ${Math.round(dl*0.8/2.5)*2.5}kg）」</strong>加強髖伸展鎖定。
+      </div>
+    </div>
+
+    <div class="advice-card">
+      <div class="advice-card-title">4. 動力上搏（目前 ${cl}kg → 目標 ${goalCl}kg）｜最大肌力轉化爆發力</div>
+      <div class="advice-card-body">
+        ・<strong>訓練處方：</strong> 建議排在訓練最前段（神經系統最清醒時），以 1RM 的 80〜85%（${Math.round(cl*0.825/2.5)*2.5}〜${Math.round(cl*0.85/2.5)*2.5}kg）執行 3 次 × 4〜5 組，並可搭配<strong>「單腳動力上搏」</strong>強化單邊支撐爆發力。
+      </div>
+    </div>`;
+
+  const pp = (bp > 0 && row > 0) ? (bp / row) : null;
+  const sd = (sq > 0 && dl > 0) ? (sq / dl) : null;
+  const cs = (cl > 0 && sq > 0) ? (cl / sq) : null;
+
+  const targets = [
+    { name: '槓鈴深蹲', cur: sq, goal: goalSq },
+    { name: '硬舉', cur: dl, goal: goalDl },
+    { name: '臥推', cur: bp, goal: goalBp },
+    { name: '抱肘深蹲', cur: zer, goal: goalZer },
+    { name: '槓鈴划船', cur: row, goal: goalRow },
+    { name: '動力上搏', cur: cl, goal: goalCl },
+    { name: '負重引體向上', cur: chin, goal: goalChin },
+    { name: 'EZ 曲槓彎舉', cur: curl, goal: goalCurl }
+  ];
+
+  document.getElementById('diag-block-4').innerHTML = `
+    <div class="chip-grid" style="margin-bottom:10px;">
+      <div class="chip"><div class="v">${pp ? pp.toFixed(2) : '-'}</div><div class="l">推/拉比 (建議 0.90-1.15)</div></div>
+      <div class="chip"><div class="v">${sd ? sd.toFixed(2) : '-'}</div><div class="l">蹲/舉比 (建議 0.80-0.90)</div></div>
+      <div class="chip"><div class="v">${cs ? cs.toFixed(2) : '-'}</div><div class="l">爆發轉化比 (建議 0.55-0.65)</div></div>
+    </div>
+
+    <table class="tbl" style="margin-bottom:10px;">
+      <thead><tr><th>動作</th><th>目前 1RM</th><th>體重倍數</th><th>設定目標</th><th>進度 / 差距</th></tr></thead>
+      <tbody>
+        ${targets.map(t => {
+          const bw = t.cur > 0 ? (t.cur / weight).toFixed(2) + ' 倍' : '-';
+          const rem = Math.max(0, t.goal - t.cur);
+          const pct = t.goal > 0 ? Math.min(100, Math.round((t.cur / t.goal) * 100)) : 100;
+          return `<tr>
+            <td><strong>${t.name}</strong></td>
+            <td>${t.cur}kg</td>
+            <td>${bw}</td>
+            <td>${t.goal}kg</td>
+            <td style="color:${rem===0?'var(--success)':'var(--accent)'}; font-weight:800;">
+              ${rem === 0 ? '🎉 已達標！' : `${pct}% (差 ${rem.toFixed(1)}kg)`}
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+
+    <ul class="list-bullet">
+      <li><strong>推拉肌力均衡（${pp ? pp.toFixed(2) : '-'}）：</strong> 建議維持在 0.90〜1.15 區間，推舉成長的同時同步提升槓鈴划船（目標 ${goalRow}kg）與負重引體向上（目標 +${goalChin}kg），維持肩關節健康。</li>
+      <li><strong>前後側肌力均衡（蹲／舉比 ${sd ? sd.toFixed(2) : '-'}）：</strong> 參考 0.80〜0.90 基準，若數值偏高可加強硬舉與臀推，偏低則加強深蹲主項。</li>
+      <li><strong>爆發力轉化率（上搏／深蹲比 ${cs ? cs.toFixed(2) : '-'}）：</strong> 朝 0.55〜0.65 邁進，將基礎肌力轉化為柔道抓握、牽引與投技爆發輸出。</li>
+    </ul>`;
+}
+
+function renderMenuGenerator() {
+  const mode = document.getElementById('menu-mode').value;
+  const sub = document.getElementById('menu-sub-filter').value;
+
+  const latestRpe = appData.logs.length > 0 ? Number(appData.logs[appData.logs.length - 1].rpe) : 6;
+  const isTired = latestRpe >= 8.5;
+
+  const alertEl = document.getElementById('menu-fatigue-alert');
+  if (isTired) {
+    alertEl.innerHTML = `<div class="alert-box alert-danger">⚠️ 最近一次訓練 RPE 較高（RPE ${latestRpe}），已自動將建議組數下修 1 組以利恢復。</div>`;
+  } else {
+    alertEl.innerHTML = `<div class="alert-box alert-good">✅ 已依據目前設定的 1RM 自動換算建議訓練重量。</div>`;
+  }
+
+  let list = FULL_CATALOG;
+  if (mode !== 'ALL') list = list.filter(item => item.mode === mode);
+  if (sub !== 'ALL') list = list.filter(item => item.sub === sub);
+
+  document.getElementById('generated-menu-list').innerHTML = list.length === 0
+    ? '<div class="card"><div class="log-sub">目前模式與子分類篩選無符合動作，請將子分類改為「顯示全部」。</div></div>'
+    : `<div class="card">
+        <div class="card-hdr"><span>建議訓練課表 (${list.length} 項)</span><span class="pill">自動算重</span></div>
+        ${list.map(c => {
+          const base = c.ref ? (appData.profile[c.ref] || 0) : 0;
+          const calcW = (base > 0 && c.pct > 0) ? (Math.round((base * c.pct) / 2.5) * 2.5) + ' kg' : '徒手 / 視強度';
+          const adjSets = isTired ? Math.max(2, c.sets - 1) : c.sets;
+          return `<div class="menu-item">
+            <div class="menu-item-hdr">
+              <span class="menu-item-name">[${c.sub}] ${c.name}</span>
+              <span class="pill" style="background:var(--accent); color:#0f172a;">${calcW}</span>
+            </div>
+            <div class="menu-item-meta">建議: <strong>${c.reps}</strong> × <strong>${adjSets} 組</strong> ／ 休息 ${c.rest}秒 ／ 頻率 ${c.freq}</div>
+            <div class="menu-item-note">💡 ${c.note}</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+}
+
+let hiitTimer = {
+  running: false,
+  phase: 'READY',
+  secLeft: 30,
+  curSet: 1,
+  totalSets: 10,
+  intervalId: null,
+  muted: false,
+  wakeLock: null
+};
+let audioCtx = null;
+
+function playBeep(freq, durationMs, type = 'sine', vol = 0.35) {
+  if (hiitTimer.muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + durationMs / 1000);
+  } catch (e) {}
+}
+
+function playHiitCue(kind) {
+  if (kind === 'count') playBeep(660, 140, 'sine', 0.3);
+  else if (kind === 'work') { playBeep(1046.5, 420, 'triangle', 0.45); if (navigator.vibrate) navigator.vibrate([200, 80, 200]); }
+  else if (kind === 'rest') { playBeep(440, 380, 'sine', 0.4); if (navigator.vibrate) navigator.vibrate([250]); }
+  else if (kind === 'done') {
+    playBeep(880, 160);
+    setTimeout(() => playBeep(1174.6, 160), 180);
+    setTimeout(() => playBeep(1567.9, 450), 360);
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 400]);
+  }
+}
+
+function toggleMute() {
+  hiitTimer.muted = !hiitTimer.muted;
+  document.getElementById('btn-mute').textContent = hiitTimer.muted ? '🔇 靜音中' : '🔊 音效開';
+}
+
+async function enableWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      hiitTimer.wakeLock = await navigator.wakeLock.request('screen');
+      const b = document.getElementById('wakelock-badge');
+      b.textContent = '恆亮: 開啟';
+      b.style.color = '#86efac';
+    }
+  } catch (e) {}
+}
+
+function disableWakeLock() {
+  if (hiitTimer.wakeLock) {
+    hiitTimer.wakeLock.release().catch(() => {});
+    hiitTimer.wakeLock = null;
+  }
+  const b = document.getElementById('wakelock-badge');
+  b.textContent = '恆亮: 待機';
+  b.style.color = '';
+}
+
+function selectHiitPurpose(purpose) {
+  document.getElementById('hiit-purpose-select').value = purpose;
+  document.querySelectorAll('.hiit-rec-card').forEach(c => c.classList.remove('active-hiit'));
+  const targetCard = document.getElementById('card-hiit-' + purpose);
+  if (targetCard) targetCard.classList.add('active-hiit');
+
+  if (purpose === 'fatloss') {
+    document.getElementById('hiit-prep-sec').value = 10;
+    document.getElementById('hiit-work-sec').value = 30;
+    document.getElementById('hiit-rest-sec').value = 30;
+    document.getElementById('hiit-total-sets').value = 10;
+  } else if (purpose === 'stamina') {
+    document.getElementById('hiit-prep-sec').value = 10;
+    document.getElementById('hiit-work-sec').value = 45;
+    document.getElementById('hiit-rest-sec').value = 30;
+    document.getElementById('hiit-total-sets').value = 8;
+  } else if (purpose === 'anaerobic') {
+    document.getElementById('hiit-prep-sec').value = 10;
+    document.getElementById('hiit-work-sec').value = 20;
+    document.getElementById('hiit-rest-sec').value = 40;
+    document.getElementById('hiit-total-sets').value = 8;
+  } else if (purpose === 'tabata') {
+    document.getElementById('hiit-prep-sec').value = 10;
+    document.getElementById('hiit-work-sec').value = 20;
+    document.getElementById('hiit-rest-sec').value = 10;
+    document.getElementById('hiit-total-sets').value = 8;
+  }
+  resetHiitTimer();
+}
+
+function getHiitExerciseLabel(setIdx) {
+  const p = document.getElementById('hiit-purpose-select').value;
+  const map = {
+    fatloss: ['飛輪全力衝刺', '壺鈴盪擺 / 戰繩', '登山者 / 側向滑冰跳'],
+    stamina: ['划船機', '折返跑（20公尺／5-10-5）', '波比跳（防摔／收膝跳）'],
+    anaerobic: ['階梯全力衝刺', '斜坡衝刺 / 雪橇推', '跳躍弓箭步'],
+    tabata: ['飛輪全力衝刺', '戰繩 / 波比跳', '跳躍弓箭步']
+  };
+  const arr = map[p] || map.fatloss;
+  return arr[(setIdx - 1) % arr.length];
+}
+
+function renderHiitStage() {
+  const stage = document.getElementById('hiit-stage');
+  const lbl = document.getElementById('hiit-phase-lbl');
+  const clock = document.getElementById('hiit-clock');
+  const setInfo = document.getElementById('hiit-set-info');
+  const nextEx = document.getElementById('hiit-next-ex');
+
+  stage.className = 'hiit-stage';
+  if (hiitTimer.phase === 'PREP') {
+    stage.classList.add('phase-prep');
+    lbl.textContent = '⚠️ PREPARE（準備開始）';
+    lbl.style.color = '#fde047';
+  } else if (hiitTimer.phase === 'WORK') {
+    stage.classList.add('phase-work');
+    lbl.textContent = '🔥 WORK（全力衝刺）';
+    lbl.style.color = '#fca5a5';
+  } else if (hiitTimer.phase === 'REST') {
+    stage.classList.add('phase-rest');
+    lbl.textContent = '🌿 REST（休息調整）';
+    lbl.style.color = '#86efac';
+  } else if (hiitTimer.phase === 'DONE') {
+    stage.classList.add('phase-done');
+    lbl.textContent = '🏆 COMPLETED（全部完成）';
+    lbl.style.color = '#fde047';
+  } else {
+    lbl.textContent = 'READY（準備開始）';
+    lbl.style.color = 'var(--accent)';
+  }
+
+  const m = String(Math.floor(hiitTimer.secLeft / 60)).padStart(2, '0');
+  const s = String(hiitTimer.secLeft % 60).padStart(2, '0');
+  clock.textContent = `${m}:${s}`;
+  setInfo.textContent = `${hiitTimer.curSet} / ${hiitTimer.totalSets} SET`;
+
+  const displaySet = hiitTimer.phase === 'REST' ? Math.min(hiitTimer.totalSets, hiitTimer.curSet + 1) : hiitTimer.curSet;
+  nextEx.textContent = hiitTimer.phase === 'DONE'
+    ? '已完成！加入重訓紀錄後將自動納入 ACWR 疲勞計算'
+    : `動作 (第 ${displaySet} 組): ${getHiitExerciseLabel(displaySet)}`;
+}
+
+function startHiitTimer() {
+  if (hiitTimer.running) return;
+  playBeep(1, 1, 'sine', 0.001);
+  enableWakeLock();
+
+  if (hiitTimer.phase === 'READY' || hiitTimer.phase === 'DONE') {
+    hiitTimer.totalSets = Number(document.getElementById('hiit-total-sets').value) || 8;
+    hiitTimer.curSet = 1;
+    const prep = Number(document.getElementById('hiit-prep-sec').value) || 0;
+    if (prep > 0) {
+      hiitTimer.phase = 'PREP';
+      hiitTimer.secLeft = prep;
+    } else {
+      hiitTimer.phase = 'WORK';
+      hiitTimer.secLeft = Number(document.getElementById('hiit-work-sec').value) || 30;
+      playHiitCue('work');
+    }
+  }
+
+  hiitTimer.running = true;
+  renderHiitStage();
+
+  hiitTimer.intervalId = setInterval(() => {
+    hiitTimer.secLeft--;
+    if (hiitTimer.secLeft > 0 && hiitTimer.secLeft <= 3) playHiitCue('count');
+    if (hiitTimer.secLeft <= 0) stepHiitPhase();
+    else renderHiitStage();
+  }, 1000);
+}
+
+function stepHiitPhase() {
+  const work = Number(document.getElementById('hiit-work-sec').value) || 30;
+  const rest = Number(document.getElementById('hiit-rest-sec').value) || 30;
+
+  if (hiitTimer.phase === 'PREP') {
+    hiitTimer.phase = 'WORK';
+    hiitTimer.secLeft = work;
+    playHiitCue('work');
+  } else if (hiitTimer.phase === 'WORK') {
+    if (hiitTimer.curSet >= hiitTimer.totalSets) {
+      hiitTimer.phase = 'DONE';
+      hiitTimer.secLeft = 0;
+      pauseHiitTimer();
+      playHiitCue('done');
+      renderHiitStage();
+      openHiitCompleteModal();
+      return;
+    } else {
+      hiitTimer.phase = 'REST';
+      hiitTimer.secLeft = rest;
+      playHiitCue('rest');
+    }
+  } else if (hiitTimer.phase === 'REST') {
+    hiitTimer.curSet++;
+    hiitTimer.phase = 'WORK';
+    hiitTimer.secLeft = work;
+    playHiitCue('work');
+  }
+  renderHiitStage();
+}
+
+function pauseHiitTimer() {
+  hiitTimer.running = false;
+  clearInterval(hiitTimer.intervalId);
+  disableWakeLock();
+}
+
+function skipHiitPhase() {
+  if (hiitTimer.phase === 'READY' || hiitTimer.phase === 'DONE') return;
+  stepHiitPhase();
+}
+
+function resetHiitTimer() {
+  pauseHiitTimer();
+  hiitTimer.phase = 'READY';
+  hiitTimer.curSet = 1;
+  hiitTimer.totalSets = Number(document.getElementById('hiit-total-sets').value) || 10;
+  hiitTimer.secLeft = Number(document.getElementById('hiit-work-sec').value) || 30;
+  renderHiitStage();
+}
+
+function getHiitSessionMeta() {
+  const purpose = document.getElementById('hiit-purpose-select').value;
+  const workSec = Number(document.getElementById('hiit-work-sec').value) || 30;
+  const restSecVal = Number(document.getElementById('hiit-rest-sec').value) || 30;
+  const sets = Number(document.getElementById('hiit-total-sets').value) || 8;
+  const totalSec = (workSec + restSecVal) * sets;
+  const durationMin = Math.max(1, Math.round(totalSec / 60));
+
+  const titleMap = {
+    fatloss: 'HIIT（減脂燃燒）',
+    stamina: 'HIIT（心肺與比賽耐力）',
+    anaerobic: 'HIIT（無氧爆發・最大輸出）',
+    tabata: 'HIIT（田巴塔 Tabata）'
+  };
+  const defaultRpeMap = { fatloss: 8, stamina: 9, anaerobic: 10, tabata: 10 };
+
+  return {
+    purpose,
+    exName: titleMap[purpose] || 'HIIT 體能訓練',
+    workSec,
+    restSec: restSecVal,
+    sets,
+    durationMin,
+    defaultRpe: defaultRpeMap[purpose] || 8
+  };
+}
+
+function openHiitCompleteModal() {
+  const meta = getHiitSessionMeta();
+  document.getElementById('hiit-modal-summary').innerHTML =
+    `已完成 <strong>${meta.exName}</strong>（${meta.workSec}秒:${meta.restSec}秒 × ${meta.sets}組 ／ 約 ${meta.durationMin} 分鐘）！<br>是否將本次訓練加入「重訓紀錄」？`;
+  document.getElementById('hiit-modal-step1').style.display = 'grid';
+  document.getElementById('hiit-modal-step2').style.display = 'none';
+  document.getElementById('hiit-modal-rpe').value = meta.defaultRpe;
+  document.getElementById('hiit-modal-note').value = '';
+  document.getElementById('hiit-complete-modal').classList.add('open');
+}
+
+function closeHiitModal() {
+  document.getElementById('hiit-complete-modal').classList.remove('open');
+}
+
+function showHiitRpeStep() {
+  document.getElementById('hiit-modal-step1').style.display = 'none';
+  document.getElementById('hiit-modal-step2').style.display = 'block';
+  updateHiitModalPreview();
+}
+
+function updateHiitModalPreview() {
+  const meta = getHiitSessionMeta();
+  const rpe = Number(document.getElementById('hiit-modal-rpe').value) || 8;
+  const srpe = Math.round(meta.durationMin * rpe);
+  document.getElementById('hiit-modal-load-preview').innerHTML =
+    `新增疲勞負荷（sRPE）: <strong>${srpe}</strong>（時長 ${meta.durationMin} 分 × 疲勞度 ${rpe}/10）<br><span style="font-size:11px; color:#cbd5e1;">※將立即併入「紀錄＆疲勞」ACWR 與退階評估</span>`;
+}
+
+function saveHiitToWorkoutLog() {
+  const meta = getHiitSessionMeta();
+  const rpe = Number(document.getElementById('hiit-modal-rpe').value) || 8;
+  const userNote = document.getElementById('hiit-modal-note').value.trim();
+  const autoDetail = `${meta.workSec}s:${meta.restSec}s×${meta.sets}組 (${meta.durationMin}分)`;
+
+  const entry = {
+    date: todayStr(),
+    exName: meta.exName,
+    part: '全身・專項連動',
+    goal: 'HIIT 體能訓練',
+    weight: 0,
+    reps: meta.workSec,
+    sets: meta.sets,
+    rpe: rpe,
+    rest: meta.restSec,
+    duration: meta.durationMin,
+    srpe: Math.round(meta.durationMin * rpe),
+    note: userNote ? `${autoDetail} / ${userNote}` : autoDetail
+  };
+
+  closeHiitModal();
+  appData.logs.push(entry);
+  saveLocalCache();
+  renderAllViews();
+}
+
+function onNutriPhaseChange() {
+  const phase = document.getElementById('nutri-phase').value;
+  const curWeight = Number(appData.profile.weight) || 75;
+  const targetWInput = document.getElementById('nutri-target-weight');
+  const deadlineBox = document.getElementById('nutri-deadline-box');
+  const targetWBox = document.getElementById('nutri-target-weight-box');
+
+  if (phase === 'normal') {
+    deadlineBox.style.display = 'none';
+    targetWBox.style.opacity = '0.6';
+    targetWInput.value = curWeight;
+  } else {
+    deadlineBox.style.display = 'block';
+    targetWBox.style.opacity = '1';
+    if (phase === 'cut' && Number(targetWInput.value) >= curWeight) {
+      targetWInput.value = Math.max(45, Math.round((curWeight - 5) * 2) / 2);
+    } else if (phase === 'bulk' && Number(targetWInput.value) <= curWeight) {
+      targetWInput.value = Math.round((curWeight + 4) * 2) / 2;
+    }
+    const deadlineEl = document.getElementById('nutri-deadline-date');
+    if (!deadlineEl.value) {
+      deadlineEl.value = addDaysStr(document.getElementById('nutri-target-date').value, 84);
+    }
+  }
+  renderNutrition();
+}
+
+function renderNutrition() {
+  const targetDate = document.getElementById('nutri-target-date').value || todayStr();
+  const phase = document.getElementById('nutri-phase').value;
+  const trainPhase = document.getElementById('nutri-train-phase').value;
+  const curWeight = Number(appData.profile.weight) || 75;
+  const height = Number(appData.profile.height) || 170;
+
+  const curWInput = document.getElementById('nutri-cur-weight');
+  if (curWInput) curWInput.value = curWeight;
+
+  const deadlineEl = document.getElementById('nutri-deadline-date');
+  if (!deadlineEl.value) deadlineEl.value = addDaysStr(targetDate, 84);
+  const deadlineDate = deadlineEl.value;
+
+  const targetWeightEl = document.getElementById('nutri-target-weight');
+  const targetWeight = phase === 'normal'
+    ? curWeight
+    : (Number(targetWeightEl.value) > 0 ? Number(targetWeightEl.value) : curWeight);
+
+  document.getElementById('nutri-deadline-box').style.display = phase === 'normal' ? 'none' : 'block';
+
+  const fmtJp = (s) => {
+    const p = s.split('-');
+    return p.length === 3 ? `${p[0]}年${Number(p[1])}月${Number(p[2])}日` : s;
+  };
+  const jpDate = fmtJp(targetDate);
+  const jpDeadline = fmtJp(deadlineDate);
+  document.getElementById('nutri-date-title').textContent = `${jpDate} 營養建議`;
+
+  const msDiff = new Date(deadlineDate) - new Date(targetDate);
+  const daysRemaining = Math.max(1, Math.round(msDiff / 86400000));
+  const weeksRemaining = daysRemaining / 7;
+
+  const dayWorkouts = appData.logs.filter(l => l.date === targetDate);
+  const dayJudos = appData.judoLogs.filter(j => j.date === targetDate);
+  const wLoad = dayWorkouts.reduce((s, l) => s + (Number(l.srpe) || (Number(l.duration)||15)*(Number(l.rpe)||8)), 0);
+  const jLoad = dayJudos.reduce((s, j) => s + (Number(j.srpe) || (Number(j.duration)||0)*(Number(j.rpe)||5)), 0);
+  const totalDayLoad = Math.round(wLoad + jLoad);
+  const isTrainingDay = dayWorkouts.length > 0 || dayJudos.length > 0;
+
+  const bmr = (10 * curWeight) + (6.25 * height) - (5 * 25) + 5;
+  const trainFactorMap = {
+    strength: isTrainingDay ? 1.80 : 1.55,
+    hypertrophy: isTrainingDay ? 1.85 : 1.55,
+    competition: isTrainingDay ? 1.90 : 1.50,
+    deload: isTrainingDay ? 1.65 : 1.45
+  };
+  const tdee = Math.round(bmr * (trainFactorMap[trainPhase] || 1.70));
+
+  let minCoef = 1.6, maxCoef = 2.0;
+  let baseWeight = curWeight;
+  let dailyKcalDelta = 0;
+  let paceAlertHtml = '';
+  let targetKcal = tdee;
+  let evidenceCite = '';
+  let carbGuide = '';
+  let fatGuide = '';
+
+  if (phase === 'normal') {
+    baseWeight = curWeight;
+    minCoef = 1.6;
+    maxCoef = 2.0;
+    targetKcal = tdee;
+    evidenceCite = 'Morton et al. (2018) / Burke et al. (2011)：維持體重能量下維持肌力與運動表現之蛋白建議（1.6〜2.0 g/kg/日）';
+    carbGuide = isTrainingDay
+      ? `${Math.round(curWeight * 4.5)}g 〜 ${Math.round(curWeight * 6.0)}g（補充足夠肌肝醣以應付重訓與柔道）`
+      : `${Math.round(curWeight * 3.0)}g 〜 ${Math.round(curWeight * 4.0)}g（休息日維持量）`;
+    fatGuide = `${Math.round(curWeight * 0.8)}g 〜 ${Math.round(curWeight * 1.0)}g（維持內分泌與荷爾蒙平衡）`;
+  } else if (phase === 'cut') {
+    baseWeight = targetWeight;
+    minCoef = 2.0;
+    maxCoef = 2.4;
+    const lossNeeded = Math.max(0, curWeight - targetWeight);
+    const reqWeeklyLoss = lossNeeded / weeksRemaining;
+    const reqWeeklyPct = (reqWeeklyLoss / curWeight) * 100;
+    dailyKcalDelta = lossNeeded > 0 ? -Math.round((lossNeeded * 7200) / daysRemaining) : 0;
+    targetKcal = Math.max(Math.round(bmr * 1.1), tdee + dailyKcalDelta);
+
+    const safeMinWeeks = Math.ceil(lossNeeded / (curWeight * 0.01));
+    const safeOptWeeks = Math.ceil(lossNeeded / (curWeight * 0.0075));
+
+    if (lossNeeded <= 0) {
+      paceAlertHtml = `<div class="alert-box alert-good">✅ 已達目標體重（${targetWeight}kg），建議以維持熱量（約 ${tdee} kcal）穩定狀態。</div>`;
+    } else if (reqWeeklyPct > 1.0) {
+      paceAlertHtml = `<div class="alert-box alert-danger">⚠️ <strong>減脂速度過快警示（每週減 ${reqWeeklyLoss.toFixed(2)}kg ＝ 體重 ${reqWeeklyPct.toFixed(2)}%/週）：</strong><br>
+        依 Garthe et al. (2011) / Helms et al. (2014) 建議，安全減脂上限為<strong>每週體重 0.5〜1.0%（約 ${(curWeight*0.005).toFixed(2)}〜${(curWeight*0.01).toFixed(2)} kg/週）</strong>。為避免流失肌肉與爆發力，建議拉長期限至<strong>至少 ${safeMinWeeks} 週（建議 ${safeOptWeeks} 週）</strong>。</div>`;
+    } else {
+      paceAlertHtml = `<div class="alert-box alert-good">✅ <strong>科學合理減脂速度（每週減 ${reqWeeklyLoss.toFixed(2)}kg ＝ 體重 ${reqWeeklyPct.toFixed(2)}%/週）：</strong><br>
+        至目標日（${jpDeadline}／剩餘 <strong>${daysRemaining} 天・約 ${weeksRemaining.toFixed(1)} 週</strong>）落在安全減脂區間（每週 0.5〜1.0% 內），有利保留肌力。</div>`;
+    }
+
+    evidenceCite = 'Helms et al. (2014) / Garthe et al. (2011) / ISSN (Jäger et al., 2017)：熱量赤字下保留去脂體重（目標體重 × 2.0〜2.4 g/kg/日）';
+    const remKcal = Math.max(400, targetKcal - Math.round(baseWeight * 2.2 * 4));
+    const fatG = Math.max(40, Math.round(targetWeight * 0.65));
+    const carbG = Math.max(80, Math.round((remKcal - fatG * 9) / 4));
+    carbGuide = `約 <strong>${carbG}g</strong>（集中配置於訓練前後，維持運動強度）`;
+    fatGuide = `約 <strong>${fatG}g</strong>（目標體重×0.6〜0.7g：守住基礎脂質下限）`;
+  } else if (phase === 'bulk') {
+    baseWeight = curWeight;
+    minCoef = 1.6;
+    maxCoef = 2.2;
+    const gainNeeded = Math.max(0, targetWeight - curWeight);
+    const reqWeeklyGain = gainNeeded / weeksRemaining;
+    const reqWeeklyPct = (reqWeeklyGain / curWeight) * 100;
+    dailyKcalDelta = gainNeeded > 0 ? Math.round((gainNeeded * 6000) / daysRemaining) : 300;
+    targetKcal = tdee + dailyKcalDelta;
+
+    const safeOptWeeks = Math.ceil(gainNeeded / (curWeight * 0.0035));
+
+    if (gainNeeded <= 0) {
+      paceAlertHtml = `<div class="alert-box alert-good">✅ 已達目標體重（${targetWeight}kg）。</div>`;
+    } else if (reqWeeklyPct > 0.5) {
+      paceAlertHtml = `<div class="alert-box alert-warn">⚡ <strong>增肌速度偏快提醒（每週增 +${reqWeeklyGain.toFixed(2)}kg ＝ 體重 +${reqWeeklyPct.toFixed(2)}%/週）：</strong><br>
+        依 Iraki et al. (2019) / Slater et al. (2019) 建議，控制多餘脂肪堆積的增重速度約為<strong>每週體重 +0.25〜0.50%（每月 1〜2% ＝ 每週 +${(curWeight*0.0025).toFixed(2)}〜${(curWeight*0.005).toFixed(2)} kg）</strong>。建議安排約 <strong>${safeOptWeeks} 週</strong> 進行較乾淨的增肌。</div>`;
+    } else {
+      paceAlertHtml = `<div class="alert-box alert-good">✅ <strong>理想增肌節奏（每週增 +${reqWeeklyGain.toFixed(2)}kg ＝ 體重 +${reqWeeklyPct.toFixed(2)}%/週）：</strong><br>
+        至目標日（${jpDeadline}／剩餘 <strong>${daysRemaining} 天・約 ${weeksRemaining.toFixed(1)} 週</strong>）處於建議盈餘區間（約 +250〜500 kcal/日），有助兼顧增肌與體態控制。</div>`;
+    }
+
+    evidenceCite = 'Iraki et al. (2019) / Slater et al. (2019) / Morton et al. (2018)：增肌期適度熱量盈餘（+250〜500 kcal）＆ 蛋白質（1.6〜2.2 g/kg/日）';
+    const fatG = Math.round(curWeight * 0.9);
+    const protG = Math.round(curWeight * 1.9);
+    const carbG = Math.max(150, Math.round((targetKcal - protG * 4 - fatG * 9) / 4));
+    carbGuide = `約 <strong>${carbG}g</strong>（提供高訓練量與柔道對練所需的肝醣與恢復能量）`;
+    fatGuide = `約 <strong>${fatG}g</strong>（約佔總熱量 20〜25%）`;
+  }
+
+  if (totalDayLoad >= 400) {
+    minCoef += 0.1;
+    maxCoef += 0.1;
+  }
+
+  const minProtein = Math.round(baseWeight * minCoef);
+  const maxProtein = Math.round(baseWeight * maxCoef);
+  const doseMin = Math.round(baseWeight * 0.40);
+  const doseMax = Math.round(baseWeight * 0.55);
+
+  const crCalc = Math.min(5.0, Math.max(3.0, Number((targetWeight * 0.05).toFixed(1))));
+  const crDisp = `${crCalc.toFixed(1)}g 〜 5.0g`;
+
+  const phaseLabelMap = { normal: '常態期', cut: '減脂期', bulk: '增肌期' };
+  const trainLabelMap = {
+    strength: '最大肌力・爆發期',
+    hypertrophy: '肌肥大・基礎期',
+    competition: '比賽調整・高峰期',
+    deload: '退階減量・恢復週'
+  };
+
+  document.getElementById('nutri-phase-badge').textContent =
+    phase === 'normal' ? '常態維持' : `${phaseLabelMap[phase]} (剩 ${daysRemaining} 天)`;
+
+  const activityLine = isTrainingDay
+    ? `重訓・HIIT ${dayWorkouts.length} 筆（負荷 ${Math.round(wLoad)}） ＋ 柔道 ${dayJudos.length} 筆（負荷 ${Math.round(jLoad)}） ／ 當日總負荷 <strong>${totalDayLoad}</strong>`
+    : '當日尚無訓練紀錄（依休息日係數估算）';
+
+  const creatineGuide = isTrainingDay
+    ? `今日有安排訓練，建議於<strong>訓練後隨乳清蛋白或含醣飲品／點心一併補充</strong>，有助提升肌酸攝取利用率。`
+    : (phase === 'cut'
+        ? `今日為減脂期休息日，建議控制額外含糖熱量，<strong>隨餐以常溫水</strong>補充 <strong>${crDisp}</strong>。`
+        : `今日為休息日，建議<strong>餐後以常溫水</strong>補充 <strong>${crDisp}</strong>，維持肌肉內肌酸儲備。`);
+
+  document.getElementById('nutrition-dynamic-report').innerHTML = `
+    ${paceAlertHtml}
+
+    <div style="background:var(--card-alt); padding:10px 12px; border-radius:9px; margin-bottom:10px; font-size:12px;">
+      <div style="color:var(--accent); font-weight:800; margin-bottom:3px;">📊 ${jpDate} 階段與體格摘要</div>
+      <div>・營養階段：<strong>${phaseLabelMap[phase]}</strong> ／ 訓練階段：<strong>${trainLabelMap[trainPhase]}</strong></div>
+      <div>・體重設定：目前 <strong>${curWeight}kg</strong>${phase !== 'normal' ? ` → 目標 <strong>${targetWeight}kg</strong>（期限: ${jpDeadline} / 剩餘 <strong>${daysRemaining} 天</strong>）` : '（體重維持）'}</div>
+      <div>・當日訓練：${activityLine}</div>
+    </div>
+
+    <div class="macro-box">
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">每日建議總熱量 ＆ 三大營養素參考</div>
+      <div class="macro-big" style="color:#fde047;">約 ${targetKcal.toLocaleString()} kcal <span style="font-size:13px; color:#cbd5e1;">/ 日 ${dailyKcalDelta !== 0 ? `(估計維持 TDEE ${tdee.toLocaleString()} kcal，差額 ${dailyKcalDelta > 0 ? '+' : ''}${dailyKcalDelta} kcal)` : ''}</span></div>
+      <div style="font-size:12.5px; color:#e2e8f0; margin-top:6px;">
+        ・<strong>碳水化合物 (C)：</strong> ${carbGuide}<br>
+        ・<strong>脂肪 (F)：</strong> ${fatGuide}
+      </div>
+    </div>
+
+    <div class="macro-box">
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">每日建議蛋白質攝取量（P）</div>
+      <div class="macro-big">${minProtein}g 〜 ${maxProtein}g <span style="font-size:13px; color:#cbd5e1;">/ 日</span></div>
+      <div style="font-size:12.5px; color:#e2e8f0; margin-top:6px;">
+        ・<strong>計算公式：</strong> 基準體重 ${baseWeight}kg × ${minCoef.toFixed(1)}〜${maxCoef.toFixed(1)} g/kg/日${totalDayLoad >= 400 ? '（高負荷日已加計 +0.1g 係數）' : ''}<br>
+        ・<strong>單餐分食建議：</strong> <strong>每餐 ${doseMin}g 〜 ${doseMax}g，分 4〜5 餐攝取</strong>（Areta et al., 2013 / Schoenfeld & Aragon, 2018：0.40〜0.55g/kg/餐）<br>
+        ・<strong>文獻依據：</strong> ${evidenceCite}
+      </div>
+    </div>
+
+    <div class="macro-box">
+      <div style="font-size:11px; color:var(--accent); font-weight:800;">肌酸一水合物建議量（ISSN 共識）</div>
+      <div class="macro-big" style="color:var(--success);">${crDisp} <span style="font-size:13px; color:#cbd5e1;">/ 日（維持期）</span></div>
+      <div style="font-size:12.5px; color:#e2e8f0; margin-top:6px;">
+        ・<strong>計算公式：</strong> 目標體重 ${targetWeight}kg × 0.05g/kg/日（ISSN Position Stand: Kreider et al., 2017）<br>
+        ・<strong>今日補充建議：</strong> ${creatineGuide}
+        ${phase === 'cut' ? '<br>・<strong>減脂與過磅提醒：</strong> 減脂訓練期建議每日持續補充以維持肌力與無氧表現；若賽前需進行脫水降重，可依教練安排於<strong>過磅前 7〜14 天暫停</strong>。' : ''}
+      </div>
+    </div>
+  `;
+}
+
+function switchTab(id, btnEl) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btnEl.classList.add('active');
+
+  if (id === 'diag') runDetailedSkeletalDiagnosis();
+  if (id === 'menu') renderMenuGenerator();
+  if (id === 'nutrition') renderNutrition();
+  if (id === 'history') renderHistoryTab();
+}
+</script>
+</body>
+</html>
